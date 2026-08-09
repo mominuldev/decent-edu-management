@@ -62,7 +62,7 @@ class ResultController extends Controller
             return ApiResponse::error('This result has not been published yet.', 'NOT_FOUND', 404);
         }
 
-        $rows = StudentExamResult::with(['subject:id,name,name_bn', 'grade:id,name,point'])
+        $rows = StudentExamResult::with(['subject:id,name,name_bn', 'grade:id,name,grade_point'])
             ->where('student_id', $studentId)
             ->where('exam_id', $examId)
             ->get();

@@ -7,9 +7,12 @@ use App\Models\Academic\ClassConfig;
 use App\Models\Academic\SchoolClass;
 use App\Models\Academic\Section;
 use App\Models\Academic\Shift;
+use App\Models\Academic\Subject;
 use App\Models\Attendance\StudentAttendance;
 use App\Models\Branch;
 use App\Models\Examinations\Exam;
+use App\Models\Examinations\Grade;
+use App\Models\Examinations\StudentExamResult;
 use App\Models\Examinations\StudentExamSummary;
 use App\Models\Fees\FeeHead;
 use App\Models\Fees\FeeSubHead;
@@ -171,6 +174,46 @@ class PortalIsolationTest extends TestCase
             $this->assertStringNotContainsString('STU-BILAL', $body, "{$endpoint} leaked another student's UID");
             $this->assertStringNotContainsString('7777', $body, "{$endpoint} leaked another student's dues");
         }
+    }
+
+    /**
+     * The isolation tests above only ever asked "can they read someone else's?", so a broken
+     * column name in the marksheet query passed every one of them and shipped as an endless
+     * spinner in the app. This asks the other question: does their own result actually load?
+     */
+    public function test_a_guardian_reads_their_own_full_marksheet(): void
+    {
+        app(BranchContext::class)->set($this->branch->id);
+
+        $exam = Exam::create(['branch_id' => $this->branch->id, 'name' => 'Half Yearly', 'serial' => 1]);
+        $subject = Subject::create(['branch_id' => $this->branch->id, 'name' => 'Bangla 1st']);
+        $grade = Grade::create([
+            'branch_id' => $this->branch->id, 'class_id' => $this->classConfig->class_id,
+            'name' => 'A+', 'grade_point' => 5, 'mark_from' => 80, 'mark_to' => 100, 'serial' => 1,
+        ]);
+
+        StudentExamSummary::create([
+            'branch_id' => $this->branch->id, 'student_id' => $this->ana->id, 'exam_id' => $exam->id,
+            'class_config_id' => $this->classConfig->id, 'total_marks' => 100, 'total_obtained' => 88,
+            'gpa' => 5, 'is_pass' => true, 'class_position' => 2, 'processed_at' => now(),
+        ]);
+        StudentExamResult::create([
+            'branch_id' => $this->branch->id, 'student_id' => $this->ana->id, 'exam_id' => $exam->id,
+            'subject_id' => $subject->id, 'class_config_id' => $this->classConfig->id,
+            'total_marks' => 100, 'obtained_marks' => 88, 'grade_id' => $grade->id, 'grade_point' => 5,
+            'is_pass' => true, 'is_absent' => false, 'processed_at' => now(),
+        ]);
+
+        $this->actingAs($this->guardian);
+
+        $this->getJson("/api/v1/portal/results/{$exam->id}")
+            ->assertStatus(200)
+            ->assertJsonPath('data.exam_name', 'Half Yearly')
+            ->assertJsonPath('data.class_position', 2)
+            ->assertJsonCount(1, 'data.subjects')
+            ->assertJsonPath('data.subjects.0.subject', 'Bangla 1st')
+            ->assertJsonPath('data.subjects.0.grade', 'A+')
+            ->assertJsonPath('data.subjects.0.grade_point', 5);
     }
 
     public function test_a_result_belonging_to_another_student_is_not_readable_by_exam_id(): void
