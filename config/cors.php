@@ -26,7 +26,18 @@ return [
         env('PUBLIC_SITE_URL'),
     ])),
 
-    'allowed_origins_patterns' => [],
+    // Outside production, allow localhost on any port. Dev servers pick their
+    // own — Vite, and Expo especially, move to the next free port whenever one
+    // is taken — and a mismatch is genuinely hard to diagnose: the browser
+    // blocks the request before any response, which every HTTP client reports
+    // as "cannot reach the server" rather than as a CORS problem.
+    //
+    // Deliberately env-gated. In production the explicit list above is the
+    // whole allowlist; a localhost pattern there would let anything served
+    // from a developer's own machine talk to the live API with credentials.
+    'allowed_origins_patterns' => env('APP_ENV') === 'production' ? [] : [
+        '#^http://(localhost|127\.0\.0\.1)(:\d+)?$#',
+    ],
 
     // x-branch-id lets a token client pick its branch without a session (see
     // EnsureBranchContext). It has to be listed here or a browser rejects the
