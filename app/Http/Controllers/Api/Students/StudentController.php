@@ -8,6 +8,7 @@ use App\Models\Students\Enrollment;
 use App\Models\Students\Student;
 use App\Support\ApiResponse;
 use App\Support\BranchContext;
+use App\Support\Query\FieldFilter;
 use App\Support\Query\Includes;
 use App\Support\Students\PromotionPlanner;
 use Illuminate\Http\JsonResponse;
@@ -87,8 +88,18 @@ class StudentController extends Controller
         $perPage = min((int) $request->query('per_page', 25), 200);
         $students = $query->paginate($perPage);
 
+        // `?fields=id,name,student_uid` trims the payload for pickers and mobile
+        // list screens. Applied to the rendered rows, so it can never change
+        // which students come back — see Support\Query\FieldFilter.
+        // Rendered through the resource's own response pipeline rather than by
+        // calling toArray() directly — that pipeline is what strips conditional
+        // relations that weren't loaded, and skipping it blows up on them.
+        $rendered = collect(StudentResource::collection($students)->response($request)->getData(true)['data'] ?? []);
+
+        $rows = FieldFilter::apply($rendered, $request->query('fields'));
+
         return ApiResponse::success(
-            StudentResource::collection($students),
+            $rows->values(),
             'Students retrieved successfully.',
             [
                 'pagination' => [

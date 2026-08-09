@@ -127,7 +127,7 @@ class DemoSeeder extends Seeder
             'academic.manage', 'admissions.manage', 'students.manage', 'hr.manage', 'routines.manage',
             'attendance.manage', 'examinations.manage', 'fees.manage', 'accounting.manage', 'payroll.manage',
             'messaging.manage', 'credentials.manage', 'cms.manage', 'reports.view', 'questions.manage',
-            'users.manage', 'audit.view',
+            'users.manage', 'audit.view', 'ai.use',
         ];
 
         // Deliberately outside $all: portal.access is not a staff permission, and granting it to
@@ -140,9 +140,9 @@ class DemoSeeder extends Seeder
 
         $grants = [
             'Admin' => $all,
-            'Accountant' => ['fees.manage', 'accounting.manage', 'payroll.manage', 'reports.view'],
-            'Exam Controller' => ['examinations.manage', 'questions.manage', 'reports.view'],
-            'Teacher' => ['attendance.manage', 'routines.manage', 'examinations.manage'],
+            'Accountant' => ['fees.manage', 'accounting.manage', 'payroll.manage', 'reports.view', 'ai.use'],
+            'Exam Controller' => ['examinations.manage', 'questions.manage', 'reports.view', 'ai.use'],
+            'Teacher' => ['attendance.manage', 'routines.manage', 'examinations.manage', 'ai.use'],
             'Guardian' => [$portalPermission],
         ];
 

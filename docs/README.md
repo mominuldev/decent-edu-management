@@ -56,6 +56,7 @@ mixed with confirmed facts.
 | 10 | [Roadmap, Risks & Open Questions](./10-roadmap-risks-open-questions.md) | Phase 14 |
 | 12 | [Acadion Competitive Comparison](./12-acadion-competitive-comparison.html) | Post-launch review |
 | 13 | [Improvement Plan](./13-improvement-plan.md) | Post-launch build plan |
+| — | [`openapi.json`](./openapi.json) | Generated API contract — run `php artisan api:contract` to refresh it and the Postman collection |
 
 The final consolidated architecture document (Phase 15, all 22 sections) is the union of these files;
 this README is its Executive Summary.

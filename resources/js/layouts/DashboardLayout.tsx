@@ -4,7 +4,7 @@ import {
     LayoutDashboard, UserPlus, GraduationCap, BookOpen, Users, CalendarCheck,
     CalendarClock, ClipboardList, Trophy, Wallet, Landmark, MessageSquare,
     IdCard, Globe, ShieldCheck, Settings, Search, Bell, Menu, X, Sun, Moon,
-    ChevronDown, LogOut, History, Briefcase, Banknote, FileQuestion, KeyRound,
+    ChevronDown, LogOut, History, Briefcase, Banknote, FileQuestion, KeyRound, Sparkles,
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useTheme } from '@/app/theme';
@@ -15,7 +15,12 @@ type Item = { to: string; label: string; icon: typeof LayoutDashboard };
 type Group = { heading?: string; items: Item[] };
 
 const nav: Group[] = [
-    { items: [{ to: '/', label: 'Dashboard', icon: LayoutDashboard }] },
+    {
+        items: [
+            { to: '/', label: 'Dashboard', icon: LayoutDashboard },
+            { to: '/assistant', label: 'Assistant', icon: Sparkles },
+        ],
+    },
     {
         heading: 'Academic',
         items: [

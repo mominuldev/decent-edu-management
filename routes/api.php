@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\Admissions\AdmissionYearController;
 use App\Http\Controllers\Api\Admissions\ApplicationController;
 use App\Http\Controllers\Api\Admissions\QuotaController;
 use App\Http\Controllers\Api\Admissions\SelectionController;
+use App\Http\Controllers\Api\Ai\AssistantController;
 use App\Http\Controllers\Api\Attendance\DeviceController;
 use App\Http\Controllers\Api\Attendance\DeviceMapController;
 use App\Http\Controllers\Api\Attendance\EmployeeAttendanceController;
@@ -75,6 +76,9 @@ use App\Http\Controllers\Api\Messaging\CampaignController;
 use App\Http\Controllers\Api\Messaging\ContactController;
 use App\Http\Controllers\Api\Messaging\SendController;
 use App\Http\Controllers\Api\Messaging\TemplateController;
+use App\Http\Controllers\Api\Mobile\BootstrapController;
+use App\Http\Controllers\Api\Mobile\DeviceTokenController;
+use App\Http\Controllers\Api\Mobile\TokenController;
 use App\Http\Controllers\Api\Payments\PaymentCallbackController;
 use App\Http\Controllers\Api\Payments\PaymentGatewayConfigController;
 use App\Http\Controllers\Api\Payments\PaymentIntentController;
@@ -153,6 +157,10 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
         Route::get('status/{reference}', [PaymentCallbackController::class, 'status']);
     });
 
+    // Bearer-token issue. A second transport for the same credentials, for
+    // clients with no cookie jar — not a second way to sign in (plan A2).
+    Route::post('auth/token', [TokenController::class, 'store']);
+
     // Authenticated (Sanctum SPA cookie session) + active-branch context.
     Route::middleware(['auth:sanctum', 'branch'])->group(function () use ($setupSlugs) {
         Route::get('auth/me', [AuthController::class, 'me']);
@@ -161,6 +169,18 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
         Route::get('auth/sessions', [AuthController::class, 'sessions']);
         Route::delete('auth/sessions/{id}', [AuthController::class, 'revokeSession']);
         Route::post('branch/switch', [BranchController::class, 'switch']);
+
+        // ---- Mobile client surface ------------------------------------------
+        // Everything a client needs to start, plus its own session management.
+        // Reachable by cookie too — the SPA and a phone are the same API.
+        Route::get('mobile/bootstrap', [BootstrapController::class, 'show'])->middleware('etag');
+        Route::get('auth/tokens', [TokenController::class, 'index']);
+        Route::delete('auth/token', [TokenController::class, 'destroy']);
+        Route::delete('auth/tokens/{id}', [TokenController::class, 'revoke'])->whereNumber('id');
+
+        Route::get('mobile/devices', [DeviceTokenController::class, 'index']);
+        Route::post('mobile/devices', [DeviceTokenController::class, 'store']);
+        Route::delete('mobile/devices', [DeviceTokenController::class, 'destroy']);
 
         Route::prefix('settings')->group(function () {
             Route::get('branch', [SettingsController::class, 'getBranchSettings']);
@@ -223,7 +243,7 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
 
         // ---- Students module -------------------------------------------------
         Route::prefix('students')->middleware('permission:students.manage')->group(function () {
-            Route::get('/', [StudentController::class, 'index']);
+            Route::get('/', [StudentController::class, 'index'])->middleware('etag');
             Route::post('/', [StudentController::class, 'store']);
             Route::post('bulk-register', [StudentController::class, 'bulkRegister'])->middleware('throttle:bulk-import');
             // Year rollover. Preview first — it names who moves, who graduates and who is
@@ -521,7 +541,7 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
         // Read-only apart from starting a payment. `portal` resolves which student this login may
         // see and publishes it to PortalContext; no controller below takes a student id from the
         // request, so there is no parameter here that can widen access.
-        Route::prefix('portal')->middleware(['permission:portal.access', 'portal'])->group(function () {
+        Route::prefix('portal')->middleware(['permission:portal.access', 'portal', 'etag'])->group(function () {
             Route::get('profile', [PortalProfileController::class, 'show']);
             Route::get('results', [PortalResultController::class, 'index']);
             Route::get('results/{examId}', [PortalResultController::class, 'show'])->whereNumber('examId');
@@ -574,6 +594,20 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
             Route::post('{kind}', [CashbookController::class, 'store'])->where('kind', 'expense|fund');
             Route::delete('{kind}/{id}', [CashbookController::class, 'destroy'])->where('kind', 'expense|fund')->whereNumber('id');
             Route::post('{kind}/{id}/restore', [CashbookController::class, 'restore'])->where('kind', 'expense|fund')->whereNumber('id');
+        });
+
+        // ---- AI assistant --------------------------------------------------------
+        // Branch-scoped Q&A. The assistant reaches data only through the
+        // whitelisted read-only tools in Services\Ai\ToolRegistry, which query
+        // branch-scoped models — there is no prompt that crosses a branch.
+        Route::prefix('ai')->middleware(['permission:ai.use', 'throttle:ai'])->group(function () {
+            Route::get('conversations', [AssistantController::class, 'index']);
+            Route::post('conversations', [AssistantController::class, 'store']);
+            Route::get('conversations/{id}', [AssistantController::class, 'show'])->whereNumber('id');
+            Route::delete('conversations/{id}', [AssistantController::class, 'destroy'])->whereNumber('id');
+            Route::post('conversations/{id}/ask', [AssistantController::class, 'ask'])->whereNumber('id');
+            // GET because EventSource can only issue GETs; the session cookie rides along.
+            Route::get('conversations/{id}/stream', [AssistantController::class, 'stream'])->whereNumber('id');
         });
 
         // ---- Question bank module -----------------------------------------------

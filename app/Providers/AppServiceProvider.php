@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use Anthropic\Client as AnthropicClient;
 use App\Models\Cms\Event as EventModel;
 use App\Models\Cms\Notice;
 use App\Models\Cms\Page;
@@ -10,6 +11,7 @@ use App\Models\Cms\Term;
 use App\Models\Hr\Employee;
 use App\Models\Students\Student;
 use App\Models\User;
+use App\Services\Ai\ToolRegistry;
 use App\Services\Cms\Blocks\BlockRegistry;
 use App\Services\Sms\LogSmsGateway;
 use App\Services\Sms\SmsGatewayInterface;
@@ -43,6 +45,20 @@ class AppServiceProvider extends ServiceProvider
 
         // CMS block type registry — projects can register extra types here.
         $this->app->singleton(BlockRegistry::class);
+
+        // Claude API client. Resolved lazily so the rest of the application
+        // boots fine without a key — only the assistant needs one, and it
+        // reports the missing key as a clear 503 rather than a constructor
+        // failure on an unrelated request.
+        $this->app->singleton(AnthropicClient::class, function () {
+            $key = config('ai.key');
+
+            abort_if(blank($key), 503, 'The assistant is not configured: no Claude API key is set.');
+
+            return new AnthropicClient(apiKey: $key);
+        });
+
+        $this->app->singleton(ToolRegistry::class);
     }
 
     /**
@@ -92,6 +108,10 @@ class AppServiceProvider extends ServiceProvider
         // The payment callback is public and unauthenticated. Keyed by IP because the provider,
         // not the payer, is the caller — generous enough for genuine retries and IPN storms.
         RateLimiter::for('payment-callback', fn (Request $r) => Limit::perMinute(120)->by($r->ip()));
+
+        // Assistant turns are the most expensive request this application makes.
+        // Per-user here; the per-branch daily ceiling lives in AssistantService.
+        RateLimiter::for('ai', fn (Request $r) => Limit::perMinute(15)->by($r->user()?->id ?? $r->ip()));
 
         // Throws on any lazy-loaded relation outside prod so N+1s surface in dev/tests
         // instead of silently costing extra queries per row in production.

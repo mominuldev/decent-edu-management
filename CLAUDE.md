@@ -12,11 +12,14 @@ architecture decisions are written up in `docs/01` through `docs/10` (see `docs/
 index) — read the relevant doc before touching a module you don't already understand, since the "why"
 behind schema and API shape choices lives there, not in code comments.
 
-Build phases (tracked in `docs/10-roadmap-risks-open-questions.md`): Phase 1 Foundation, Phase 2
-Organizations & Branches, Phase 3 Academic Foundation, Phase 4 People Management (Students/HR), Phase 5
-Routines & Attendance, Phase 6 Examinations & Results — **all done**. Phase 7 (Finance/Accounting) is
-next; Phase 8 (Comms/Credentials/CMS) after that. Routes not yet built render as `Placeholder` stubs in
-`router.tsx`.
+The original build roadmap (`docs/10-roadmap-risks-open-questions.md`) is **complete** through
+Comms/Credentials/CMS. Since then the app was measured against a competitor (`docs/12`) and the
+resulting gap list, `docs/13-improvement-plan.md`, has **also shipped in full** — payroll, the
+Teacher/Staff split, the exam wizard and weighted contribution, year rollover, the admissions
+selection engine, cashbook, campaigns, question bank, online payment, the guardian portal, the AI
+assistant, and mobile API readiness. `docs/13` is the best map of what exists and why; read the
+workstream note there before changing one of those modules. Routes not yet built still render as
+`Placeholder` stubs in `router.tsx`.
 
 ## Commands
 
@@ -47,8 +50,12 @@ php artisan migrate
 php artisan migrate:fresh --seed   # DatabaseSeeder chains Organization/Branch, Academic, Student, HR, Routine/Attendance, Exam seeders
 ```
 
-There is no JS test runner or linter configured yet (no `test`/`lint` script in `package.json`); rely on
-`tsc` (via the editor/`vite build`) for type errors.
+There is no `test`/`lint` script in `package.json`, but Vitest is installed and there are frontend
+tests — run them with `npx vitest run`. Use `npx tsc --noEmit` for type errors.
+
+The API contract is generated, not hand-written: `php artisan api:contract` rewrites
+`docs/openapi.json` and `decentedu.postman_collection.json` from the registered routes (example
+request bodies already in the collection are preserved). Run it after adding or moving routes.
 
 ## Backend architecture
 

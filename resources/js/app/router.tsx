@@ -29,6 +29,7 @@ import PayrollPage from '@/features/payroll/PayrollPage';
 import MessagingPage from '@/features/messaging/MessagingPage';
 import CredentialsPage from '@/features/credentials/CredentialsPage';
 import QuestionsPage from '@/features/questions/QuestionsPage';
+import AssistantPage from '@/features/ai/AssistantPage';
 import CmsPage from '@/features/cms/CmsPage';
 import PageFormPage from '@/features/cms/PageFormPage';
 import PostFormPage from '@/features/cms/PostFormPage';
@@ -115,6 +116,7 @@ export const router = createBrowserRouter([
     { path: '/messaging', element: page(<MessagingPage />) },
     { path: '/credentials', element: page(<CredentialsPage />) },
     { path: '/questions', element: page(<QuestionsPage />) },
+    { path: '/assistant', element: page(<AssistantPage />) },
     { path: '/cms', element: page(<CmsPage />) },
     { path: '/cms/pages/new', element: page(<PageFormPage />) },
     { path: '/cms/pages/:slug/edit', element: page(<PageFormPage />) },

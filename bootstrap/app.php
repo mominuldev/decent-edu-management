@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureBranchContext;
 use App\Http\Middleware\EnsurePortalScope;
+use App\Http\Middleware\ETagResponses;
 use App\Http\Middleware\ResolvePublicBranch;
 use App\Http\Middleware\SecurityHeaders;
 use App\Support\ApiResponse;
@@ -41,6 +42,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'branch' => EnsureBranchContext::class,
             // Resolves which student a guardian/student portal request may read.
             'portal' => EnsurePortalScope::class,
+            // Conditional GETs (ETag / 304) for read-heavy endpoints.
+            'etag' => ETagResponses::class,
             // Pins the active branch from config for the anonymous public/rendered-site API.
             'public-branch' => ResolvePublicBranch::class,
             // Not auto-registered by spatie/laravel-permission on Laravel 11+.

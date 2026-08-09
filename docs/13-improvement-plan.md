@@ -4,7 +4,7 @@
 > — 45 capability areas compared against `portal.acadion.xyz` (31 screens crawled, 26 create/edit
 > flows opened, live data seeded to unlock the exam and fee workflows).
 >
-> Status: **IN PROGRESS.** Phase 1 shipped (marks-entry UX, dashboard action queue, class ladder
+> Status: **COMPLETE.** Phase 1 shipped (marks-entry UX, dashboard action queue, class ladder
 > ordering, subject type). Phase 2 shipped (W1 — Teacher/Staff separation + bulk import).
 > Phase 3 shipped (W2 — Payroll, posting to the GL on approval). Phase 4 backend shipped
 > (W3 — exam wizard, bulk component edit, attendance marks, exam fee, weighted contribution).
@@ -14,8 +14,12 @@
 > Phase 6 **complete, backend and UI** — W6.1 expenses/funds, W7 campaigns, W8 question bank,
 > W11 print designs. Phase 7 **complete, backend and UI** — W6.2 online payment (intents,
 > provider adapters, signed public callback, reconciliation) and W9 guardian/student portal.
-> Phases 1–7 are all shipped.
-> **Phase 8 (AI assistant, mobile API readiness) is next.**
+> Phase 8 **complete** — W10 AI assistant (tool-use over whitelisted branch-scoped lookups,
+> streamed to the SPA) and W13 mobile API readiness (bearer tokens, bootstrap, device registry,
+> conditional GETs, field trimming, generated contract).
+>
+> **Every workstream in this plan has now shipped.** What remains is the Future list in
+> `10-roadmap-risks-open-questions.md` and legacy data migration.
 >
 > Open question **Q7** (term weighting) is now **resolved** — see W3.4.
 >
@@ -426,6 +430,34 @@ add-on, but branch-scoped.
 **Done when** the assistant answers a question about the active branch, and a prompt asking about another
 branch returns nothing about it.
 
+> **Shipped.** `Services\Ai\ToolRegistry` is a name→class whitelist in the same spirit as
+> `ReportRegistry`: a tool name that is not in the map does not resolve, so a hallucinated or
+> injected tool call fails closed. Six read-only tools ship — student counts, fee dues,
+> attendance, exam results, staff, calendar.
+>
+> **The second half of the gate is structural, not a matter of prompting.** The tools are the
+> assistant's only route to data and they query ordinary branch-scoped models, so a prompt naming
+> another branch cannot produce another branch's rows however it is phrased. The tools also return
+> only aggregates — counts, totals, rates — so there is no shape in which a student's name or
+> marks can come back. `AiAssistantTest` asserts both: the same tool run under two branches
+> returns two different numbers, and no tool's output contains a seeded student's name.
+>
+> Two departures worth recording:
+> 1. **The loop is written out rather than delegated to the SDK's tool runner.** One code path
+>    serves the plain request and the SSE stream — the caller passes an emitter — so the streamed
+>    answer and the non-streamed answer cannot drift apart.
+> 2. **The plan named `claude-sonnet-5` for chat and `claude-opus-5` where quality matters.** Both
+>    are config values (`config/ai.php`), defaulting to Sonnet 5 for the latency the plan asked
+>    for; `ANTHROPIC_MODEL` switches it in one line.
+>
+> Cost controls are two-layered: a per-user request throttle and a per-branch daily call ceiling,
+> with token totals stored per conversation. With no `ANTHROPIC_API_KEY` set, every other screen
+> works normally and the assistant reports a clear 503.
+>
+> **Streaming was verified end to end in a browser** against a local stand-in for the Anthropic
+> API (`ANTHROPIC_BASE_URL`), so the SSE framing, the tool round trip and the live text rendering
+> are all exercised — not just unit-tested.
+
 ---
 
 ### W11 · Print design variants  <sub>partial → done</sub>
@@ -489,6 +521,33 @@ Prepare the API so a client can be built later without reshaping the backend.
 **Done when** a client can authenticate, bootstrap and read every module using a bearer token, with no
 cookie session involved.
 
+> **Shipped.** `POST auth/token` issues a Sanctum personal access token from the same email and
+> password, behind the same lockout and the same account checks as the cookie login — a second
+> transport, not a second way to sign in (A2). Signing in again on the same device name replaces
+> that device's token, and `GET auth/tokens` / `DELETE auth/tokens/{id}` let someone cut off a
+> lost handset from a working one.
+>
+> `GET mobile/bootstrap` returns user, branches, permissions, active branch, current academic year
+> and a **feature map** — which payment gateways this branch can actually charge through, whether
+> this login is a portal account, whether the assistant is configured. A client can hide a Pay
+> button rather than discovering at tap time that no gateway exists.
+>
+> Payload discipline: an `etag` middleware answers an unchanged read with a bare 304, and
+> `Support\Query\FieldFilter` implements `?fields=` on the students list. Trimming is applied to
+> rendered rows rather than the SELECT, so it can never change which rows come back, and an
+> unknown field name is ignored rather than rejected — a newer client asking for a field an older
+> server lacks should degrade, not fail.
+>
+> **The contract is generated, not hand-maintained.** `php artisan api:contract` writes
+> `docs/openapi.json` and rewrites the Postman collection from the registered routes — 482
+> endpoints, with the permission gating each route carries. Request bodies are deliberately *not*
+> inferred (validation lives inside controller methods, and a guessed schema would be confidently
+> wrong); instead the 109 example bodies already curated in the collection are carried across, so
+> regenerating never destroys them.
+>
+> One thing the plan listed that is intentionally absent: **nothing sends push.** `device_tokens`
+> records where a notification could go, which is what the plan asked for.
+
 ---
 
 ## Part C — Sequencing
@@ -505,7 +564,7 @@ W3's sub-items share one config surface and should not be split across phases.
 | **5** ✅ | W4.1 promotion wizard · W4.4 calendar · W5 admissions engine | The once-a-year operations that currently have no safe UI. UI shipped alongside. `students/migrate` turned out to be a stub, so promotion was built from scratch rather than wrapped. |
 | **6** ✅ | W6.1 expenses/funds · W11 print designs · W7 campaigns · W8 question bank | Backend and UI complete. W11 added a separate `document_templates` table rather than generalizing `id_card_templates` — see the note below. |
 | **7** ✅ | W6.2 online payment · W9 portal | Two new external surfaces. Both shipped with their release-gate suites (`OnlinePaymentTest`, `PortalIsolationTest`). Building them uncovered a pre-existing double-posting bug in the fee ledger listener — see the note under W6.2. |
-| **8** | W10 AI assistant · W13 mobile API readiness | Neither blocks anything else. |
+| **8** ✅ | W10 AI assistant · W13 mobile API readiness | Neither blocks anything else. Both shipped with their release-gate suites (`AiAssistantTest`, `MobileApiTest`). The assistant added the project's first outbound-AI dependency (`anthropic-ai/sdk`); the mobile work added no dependency at all. |
 
 ---
 
@@ -546,6 +605,6 @@ weighting) in `10-roadmap-risks-open-questions.md`.
 | Subscription, plans, entitlements, invoices, metered credits | Deferred with the SaaS track |
 | Phone/OTP identity, self-serve signup | Login stays as-is |
 | File Drive (general storage + quota) | Skipped |
-| Mobile client app | API readiness only (W13) |
+| Mobile client app | API readiness only (W13). **Decided: the Android app will be built in React Native**, as a separate codebase against the contract in `docs/openapi.json`. Nothing in this repo needs to change for it — W13 shipped bearer tokens, `mobile/bootstrap`, the device registry, conditional GETs and `?fields=` precisely so the client could be written without reshaping the backend. |
 | Parity items — Students, Daily marking, Grading scales, Seat plan, Fee plans, Collection | Already at parity |
 | Physical split of `employees` into two tables | Structural change; see A3 |
