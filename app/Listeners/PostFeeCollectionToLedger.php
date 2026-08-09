@@ -21,6 +21,13 @@ class PostFeeCollectionToLedger
         $collection = $event->collection;
         $branchId = $collection->branch_id;
 
+        // Post once per collection, whatever causes the event to arrive twice. Without this an
+        // accidental double-registration silently doubled every fee income figure in the ledger,
+        // and the ledger is the last place that should depend on delivery being exactly-once.
+        if ($collection->voucher_id !== null) {
+            return;
+        }
+
         $items = $collection->items()->with('studentFee.feeSubHead.feeHead')->get();
         if ($items->isEmpty()) {
             return;

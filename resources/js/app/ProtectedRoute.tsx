@@ -16,22 +16,34 @@ function Splash() {
     );
 }
 
-/** Gate for authenticated screens. */
+/** Gate for authenticated staff screens. */
 export function ProtectedRoute({ children }: { children: ReactNode }) {
     const { status, session } = useAuth();
     const location = useLocation();
     if (status === 'loading') return <Splash />;
     if (status === 'guest') return <Navigate to="/login" replace />;
+    // A guardian login has no business on an admin screen, and every one of them would 403
+    // anyway — send them where their session actually works.
+    if (session?.portal) return <Navigate to="/portal" replace />;
     if (session?.user.must_reset_password && location.pathname !== '/users') {
         return <Navigate to="/users" replace />;
     }
     return <>{children}</>;
 }
 
+/** Gate for the guardian/student portal. */
+export function PortalRoute({ children }: { children: ReactNode }) {
+    const { status, session } = useAuth();
+    if (status === 'loading') return <Splash />;
+    if (status === 'guest') return <Navigate to="/login" replace />;
+    if (!session?.portal) return <Navigate to="/" replace />;
+    return <>{children}</>;
+}
+
 /** Keep authenticated users away from the login screen. */
 export function GuestRoute({ children }: { children: ReactNode }) {
-    const { status } = useAuth();
+    const { status, session } = useAuth();
     if (status === 'loading') return <Splash />;
-    if (status === 'authed') return <Navigate to="/" replace />;
+    if (status === 'authed') return <Navigate to={session?.portal ? '/portal' : '/'} replace />;
     return <>{children}</>;
 }

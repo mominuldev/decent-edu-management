@@ -22,6 +22,7 @@ function makeSession(overrides: Partial<Session> = {}): Session {
     active_branch: { id: 1, name: 'Main Branch', name_bn: null, code: 'MAIN', is_default: true },
     branches: [],
     permissions: ['students.manage'],
+    portal: null,
     ...overrides,
   };
 }

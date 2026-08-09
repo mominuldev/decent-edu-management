@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { createBrowserRouter } from 'react-router-dom';
 import { DashboardLayout } from '@/layouts/DashboardLayout';
-import { ProtectedRoute, GuestRoute } from '@/app/ProtectedRoute';
+import { PortalLayout } from '@/layouts/PortalLayout';
+import { ProtectedRoute, PortalRoute, GuestRoute } from '@/app/ProtectedRoute';
 import LoginPage from '@/features/auth/LoginPage';
 import ForgotPasswordPage from '@/features/auth/ForgotPasswordPage';
 import ResetPasswordPage from '@/features/auth/ResetPasswordPage';
@@ -38,6 +39,15 @@ import SiteSettingsFormPage from '@/features/cms/SiteSettingsFormPage';
 import UsersPage from '@/features/users/UsersPage';
 import AuditLogPage from '@/features/audit/AuditLogPage';
 import SettingsPage from '@/features/settings/SettingsPage';
+import PortalAccountsPage from '@/features/portal/PortalAccountsPage';
+import PortalOverviewPage from '@/features/portal/OverviewPage';
+import PortalResultsPage from '@/features/portal/ResultsPage';
+import PortalAttendancePage from '@/features/portal/AttendancePage';
+import PortalFeesPage from '@/features/portal/FeesPage';
+import PortalRoutinePage from '@/features/portal/RoutinePage';
+import PortalNoticesPage from '@/features/portal/NoticesPage';
+import SimulatePage from '@/features/payments/SimulatePage';
+import PaymentResultPage from '@/features/payments/PaymentResultPage';
 import PrintClassRoutinePage from '@/features/routines/PrintClassRoutinePage';
 import PrintStudentListPage from '@/features/students/PrintStudentListPage';
 import Placeholder from '@/features/misc/Placeholder';
@@ -51,10 +61,31 @@ const page = (el: ReactNode) => (
 
 const stub = (title: string, phase: string) => page(<Placeholder title={title} phase={phase} />);
 
+// Guardian/student page = portal gate + the lighter portal chrome.
+const portalPage = (el: ReactNode) => (
+    <PortalRoute>
+        <PortalLayout>{el}</PortalLayout>
+    </PortalRoute>
+);
+
 export const router = createBrowserRouter([
     { path: '/login', element: <GuestRoute><LoginPage /></GuestRoute> },
     { path: '/forgot-password', element: <GuestRoute><ForgotPasswordPage /></GuestRoute> },
     { path: '/reset-password', element: <GuestRoute><ResetPasswordPage /></GuestRoute> },
+
+    // Payment return screens. Unauthenticated on purpose: a payer can come back from the gateway
+    // in a browser that dropped the session, and both screens reveal only whether one payment
+    // worked, keyed by a random reference.
+    { path: '/payments/simulate/:reference', element: <SimulatePage /> },
+    { path: '/payments/:reference/result', element: <PaymentResultPage /> },
+
+    // ---- Guardian / student portal ----
+    { path: '/portal', element: portalPage(<PortalOverviewPage />) },
+    { path: '/portal/results', element: portalPage(<PortalResultsPage />) },
+    { path: '/portal/attendance', element: portalPage(<PortalAttendancePage />) },
+    { path: '/portal/fees', element: portalPage(<PortalFeesPage />) },
+    { path: '/portal/routine', element: portalPage(<PortalRoutinePage />) },
+    { path: '/portal/notices', element: portalPage(<PortalNoticesPage />) },
 
     { path: '/', element: page(<DashboardPage />) },
     { path: '/admissions', element: page(<AdmissionsPage />) },
@@ -65,6 +96,7 @@ export const router = createBrowserRouter([
     { path: '/students/bulk-register', element: page(<BulkRegisterPage />) },
     { path: '/students/promote', element: page(<StudentPromotionPage />) },
     { path: '/students/:id/edit', element: page(<StudentFormPage />) },
+    { path: '/portal-accounts', element: page(<PortalAccountsPage />) },
     { path: '/academic', element: page(<AcademicPage />) },
     { path: '/hr', element: page(<HrPage />) },
     { path: '/hr/teachers', element: page(<TeachersPage />) },

@@ -12,8 +12,10 @@
 > **Phases 4 and 5 UI shipped** — exam wizard, bulk component edit, contribution editor,
 > attendance-marks panel, promotion wizard, academic calendar, admissions selection panel.
 > Phase 6 **complete, backend and UI** — W6.1 expenses/funds, W7 campaigns, W8 question bank,
-> W11 print designs. Phases 1–6 are all shipped.
-> **Phase 7 (online payment, guardian portal) is next**, then Phase 8 (AI assistant, mobile API).
+> W11 print designs. Phase 7 **complete, backend and UI** — W6.2 online payment (intents,
+> provider adapters, signed public callback, reconciliation) and W9 guardian/student portal.
+> Phases 1–7 are all shipped.
+> **Phase 8 (AI assistant, mobile API readiness) is next.**
 >
 > Open question **Q7** (term weighting) is now **resolved** — see W3.4.
 >
@@ -292,6 +294,37 @@ stationery bill.
 **Done when** a sandbox payment produces exactly one fee collection and one balanced voucher, a replayed
 webhook is a no-op, and a failed payment leaves no collection behind.
 
+> **Shipped, with three deliberate departures from the sketch above.**
+>
+> 1. **Credentials live in their own `payment_gateway_configs` table, not `branches.settings`.**
+>    That blob is returned wholesale by `GET settings/branch`, so merchant secrets stored there
+>    would reach the SPA. The table holds one `encrypted:array` column and the API returns only
+>    which keys are set — never a value.
+> 2. **"The existing service" did not exist.** Building a collection lived inside
+>    `FeeCollectionController::store`. It was extracted to `App\Support\Fees\FeeCollector` (and the
+>    dues projection to `StudentDues`) so a gateway settlement and a counter payment are literally
+>    the same code — same fine handling, same receipt numbering, same `FeeCollected` event and so
+>    the same ledger posting.
+> 3. **Adapters are written against published sandbox contracts but have not been run against live
+>    merchant accounts** — the project has no bKash/Nagad/SSLCommerz credentials. A branch in
+>    sandbox mode with no credentials therefore resolves to `SimulatedGateway`, which travels the
+>    entire production path (intent → redirect → verified callback → settlement → receipt →
+>    ledger) and is what the release-gate tests exercise. Verifying the three real adapters is a
+>    first-sandbox-run task, not a code task.
+>
+> **A pre-existing bug surfaced here.** `PostFeeCollectionToLedger` was registered both explicitly
+> in `AppServiceProvider` and by Laravel's listener discovery, so **every fee collection posted two
+> identical receive vouchers** and fee income was double-counted in the trial balance. Balance
+> assertions never caught it — two balanced duplicates balance. The duplicate registration is gone,
+> the listener now no-ops when the collection already has a voucher, and `FinanceTest` counts
+> vouchers rather than only summing them.
+>
+> A second bug was found driving the portal in a browser: dues are quoted *including* the fine an
+> overdue fee will attract, but that fine is only written to the row when a payment is taken — so
+> validating the payment against the stored balance refused the exact figure the payer had just
+> been shown. Initiation now takes its ceiling from `StudentDues`, the same projection that
+> produced the quote.
+
 ---
 
 ### W7 · Marketing campaigns  <sub>missing</sub>
@@ -353,6 +386,24 @@ suite (roadmap risk **K2**) with a portal-isolation suite.
 
 **Done when** the portal-isolation suite proves account A cannot read student B's results, dues,
 attendance or documents through any endpoint or parameter.
+
+> **Shipped.** `EnsurePortalScope` (alias `portal`) resolves the student from `portal_accounts`
+> and publishes it to `PortalContext` — a scoped singleton mirroring `BranchContext`. No portal
+> controller takes a student id from the request, so there is no parameter in the portal that can
+> widen access.
+>
+> One addition to the sketch: a `student_id` parameter **is** accepted, because a guardian with two
+> children needs to switch between them. It is matched against that login's own rows and 403s
+> otherwise, and `PortalIsolationTest` pushes another student's id into every endpoint to prove it.
+>
+> The portal is read-only apart from starting a payment, which runs through the same
+> `PaymentInitiator` the office screen uses — the portal gets no shortcut past a check the office
+> makes. "Published" results means a processed `StudentExamSummary`, matching what the public
+> result-lookup screen already treats as published; entered-but-unprocessed marks stay invisible.
+>
+> Portal logins are ordinary users holding the **Guardian** role, whose only permission is
+> `portal.access`. That permission is deliberately excluded from the Admin grant: `AuthPayload`
+> keys the portal off it, and granting it to administrators would route them into the portal.
 
 ---
 
@@ -453,7 +504,7 @@ W3's sub-items share one config surface and should not be split across phases.
 | **4** ✅ | W3 Examinations (wizard, bulk edit, contribution, attendance marks, exam fee) | One pass over `mark_configs`. Resolved roadmap open question Q7. UI shipped alongside. |
 | **5** ✅ | W4.1 promotion wizard · W4.4 calendar · W5 admissions engine | The once-a-year operations that currently have no safe UI. UI shipped alongside. `students/migrate` turned out to be a stub, so promotion was built from scratch rather than wrapped. |
 | **6** ✅ | W6.1 expenses/funds · W11 print designs · W7 campaigns · W8 question bank | Backend and UI complete. W11 added a separate `document_templates` table rather than generalizing `id_card_templates` — see the note below. |
-| **7** | W6.2 online payment · W9 portal | Two new external surfaces. Budget security review time for both. |
+| **7** ✅ | W6.2 online payment · W9 portal | Two new external surfaces. Both shipped with their release-gate suites (`OnlinePaymentTest`, `PortalIsolationTest`). Building them uncovered a pre-existing double-posting bug in the fee ledger listener — see the note under W6.2. |
 | **8** | W10 AI assistant · W13 mobile API readiness | Neither blocks anything else. |
 
 ---
@@ -478,6 +529,13 @@ correctness for W3.4 needs a hand-calculated fixture, per roadmap risk **K1**.
 (new tables), `05-multitenancy-and-rbac.md` (new permissions + portal scope), `06-api-architecture.md`
 (new endpoints), and close open questions **Q4** (portal), **Q5** (online payment) and **Q7** (term
 weighting) in `10-roadmap-risks-open-questions.md`.
+
+> **Status of this item — outstanding debt.** Q4, Q5 and Q7 are closed in doc 10. Docs 02, 04, 05 and
+> 06 have *not* been updated for any phase: they remain the pre-build blueprint, and every delta from
+> Phase 1 onward (payroll, question bank, campaigns, document templates, payment, portal — 21 tables
+> and roughly 70 endpoints) lives only in this document. Updating one phase's worth would make those
+> docs look current when they are not, so they were left whole. Reconciling them is a single deliberate
+> pass, best done once Phase 8 lands.
 
 ---
 

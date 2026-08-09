@@ -9,6 +9,8 @@ import { FeeWaiverAssignPanel } from './FeeWaiverAssignPanel';
 import { DuesCollectionPanel } from './DuesCollectionPanel';
 import { ReceiptsPanel } from './ReceiptsPanel';
 import { FeeReportsPanel } from './FeeReportsPanel';
+import { PaymentsPanel } from '@/features/payments/PaymentsPanel';
+import { GatewaysPanel } from '@/features/payments/GatewaysPanel';
 
 const waiverTypeField: FieldDef = {
     name: 'type',
@@ -51,10 +53,16 @@ const collectionTabs: Tab[] = [
     { key: 'receipts', label: 'Receipts', render: () => <ReceiptsPanel /> },
 ];
 
+const onlineTabs: Tab[] = [
+    { key: 'payments', label: 'Payments & Reconciliation', render: () => <PaymentsPanel /> },
+    { key: 'gateways', label: 'Gateways', render: () => <GatewaysPanel /> },
+];
+
 const topTabs = [
     { key: 'setup', label: 'Setup', tabs: setupTabs },
     { key: 'config', label: 'Configuration', tabs: configTabs },
     { key: 'collection', label: 'Collection', tabs: collectionTabs },
+    { key: 'online', label: 'Online Payment', tabs: onlineTabs },
     { key: 'reports', label: 'Reports', tabs: [{ key: 'reports', label: 'Reports', render: () => <FeeReportsPanel /> }] },
 ];
 

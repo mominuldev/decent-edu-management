@@ -94,8 +94,14 @@ section.
 **Product scope**
 3. **Roles:** only *Super Admin* and *Admin* were observed. Do you want the proposed role set (Accountant,
    Exam Controller, Teacher, Admission Officer, Viewer — doc 05 B3), or keep it minimal + granular perms?
-4. **Teacher/guardian portals** — in scope for v1 or Future? (Changes auth surface & API breadth.)
-5. **Online payment** integration (bKash/Nagad/SSLCommerz) — v1 or Future?
+4. ~~**Teacher/guardian portals** — in scope for v1 or Future?~~ **Resolved (Phase 7): guardian/student
+   portal is in.** Built without changing the auth surface, which was the concern here — portal users are
+   ordinary `users` rows with a `portal.access` permission and a `portal_accounts` link, on the same
+   Sanctum cookie session. A *teacher* portal is still Future. See doc 13 W9.
+5. ~~**Online payment** integration (bKash/Nagad/SSLCommerz) — v1 or Future?~~ **Resolved (Phase 7): in.**
+   `payment_intents` + adapters behind one `PaymentGatewayInterface`, settling through the same
+   `FeeCollector` the counter uses. Adapters are written to published sandbox contracts and are unverified
+   against live merchant accounts; a branch with no credentials runs the built-in simulator. See doc 13 W6.2.
 6. Multi-**organization** SaaS (many independent orgs self-serve) vs single-operator managing all branches?
    Affects billing/onboarding, not the core schema.
 

@@ -8,6 +8,7 @@ use App\Models\Academic\SchoolClass;
 use App\Models\Academic\Section;
 use App\Models\Academic\Shift;
 use App\Models\Accounting\LedgerAccount;
+use App\Models\Accounting\Voucher;
 use App\Models\Accounting\VoucherEntry;
 use App\Models\Branch;
 use App\Models\Fees\FeeConfig;
@@ -141,6 +142,30 @@ class FinanceTest extends TestCase
         $cash = LedgerAccount::where('branch_id', $this->branch->id)->where('code', 'CASH')->first();
         $this->assertNotNull($cash);
         $this->assertTrue($entries->contains(fn ($e) => $e->ledger_account_id === $cash->id && (float) $e->debit === 1000.0));
+    }
+
+    /**
+     * Regression: the ledger listener was registered both explicitly and by Laravel's listener
+     * discovery, so every collection posted two identical receive vouchers and fee income was
+     * double-counted in the trial balance. Counting vouchers is what makes that visible —
+     * balance assertions pass happily against two balanced duplicates.
+     */
+    public function test_a_collection_posts_exactly_one_voucher(): void
+    {
+        $this->actingAsBranchUser();
+        $this->postJson('/api/v1/fees/configs/assess', [
+            'class_config_id' => $this->classConfig->id, 'academic_year_id' => $this->year->id,
+        ])->assertStatus(200);
+        $studentFee = StudentFee::where('student_id', $this->student->id)->first();
+
+        $this->postJson('/api/v1/fees/collections', [
+            'student_id' => $this->student->id,
+            'payment_method' => 'cash',
+            'items' => [['student_fee_id' => $studentFee->id, 'amount' => 1000]],
+        ])->assertStatus(201);
+
+        $this->assertSame(1, Voucher::withoutBranchScope()->count());
+        $this->assertSame(1000.0, (float) VoucherEntry::sum('debit'));
     }
 
     public function test_flat_fine_is_charged_once_when_paying_after_the_due_date(): void

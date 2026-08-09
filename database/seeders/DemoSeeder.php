@@ -52,7 +52,8 @@ class DemoSeeder extends Seeder
         });
 
         // Global role definitions (team_id null); assignments are per-branch below.
-        $roles = collect(['Super Admin', 'Admin', 'Accountant', 'Exam Controller', 'Teacher'])
+        // "Guardian" is the portal role: one permission, no admin surface at all.
+        $roles = collect(['Super Admin', 'Admin', 'Accountant', 'Exam Controller', 'Teacher', 'Guardian'])
             ->mapWithKeys(fn (string $r) => [$r => Role::firstOrCreate(['name' => $r, 'guard_name' => 'web'])]);
 
         $this->seedPermissions($roles);
@@ -106,6 +107,9 @@ class DemoSeeder extends Seeder
         // Bangladesh national holidays, so every branch starts with a working calendar.
         $this->call(BangladeshHolidaySeeder::class);
 
+        // A guardian portal login and a simulated payment gateway.
+        $this->call(PortalPaymentSeeder::class);
+
         // Public marketing-site pages + header menu mirroring the Next.js frontend routes.
         $this->call(PublicSitePagesSeeder::class);
 
@@ -125,13 +129,21 @@ class DemoSeeder extends Seeder
             'messaging.manage', 'credentials.manage', 'cms.manage', 'reports.view', 'questions.manage',
             'users.manage', 'audit.view',
         ];
-        collect($all)->each(fn (string $p) => Permission::firstOrCreate(['name' => $p, 'guard_name' => 'web']));
+
+        // Deliberately outside $all: portal.access is not a staff permission, and granting it to
+        // Admin along with everything else would make every administrator look like a guardian to
+        // AuthPayload and land them in the portal.
+        $portalPermission = 'portal.access';
+
+        collect([...$all, $portalPermission])
+            ->each(fn (string $p) => Permission::firstOrCreate(['name' => $p, 'guard_name' => 'web']));
 
         $grants = [
             'Admin' => $all,
             'Accountant' => ['fees.manage', 'accounting.manage', 'payroll.manage', 'reports.view'],
             'Exam Controller' => ['examinations.manage', 'questions.manage', 'reports.view'],
             'Teacher' => ['attendance.manage', 'routines.manage', 'examinations.manage'],
+            'Guardian' => [$portalPermission],
         ];
 
         foreach ($grants as $roleName => $permissions) {

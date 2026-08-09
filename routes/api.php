@@ -75,8 +75,18 @@ use App\Http\Controllers\Api\Messaging\CampaignController;
 use App\Http\Controllers\Api\Messaging\ContactController;
 use App\Http\Controllers\Api\Messaging\SendController;
 use App\Http\Controllers\Api\Messaging\TemplateController;
+use App\Http\Controllers\Api\Payments\PaymentCallbackController;
+use App\Http\Controllers\Api\Payments\PaymentGatewayConfigController;
+use App\Http\Controllers\Api\Payments\PaymentIntentController;
 use App\Http\Controllers\Api\Payroll\PayrollAdjustmentController;
 use App\Http\Controllers\Api\Payroll\PayrollRunController;
+use App\Http\Controllers\Api\Portal\AttendanceController as PortalAttendanceController;
+use App\Http\Controllers\Api\Portal\FeeController as PortalFeeController;
+use App\Http\Controllers\Api\Portal\NoticeController as PortalNoticeController;
+use App\Http\Controllers\Api\Portal\PortalAccountController;
+use App\Http\Controllers\Api\Portal\ProfileController as PortalProfileController;
+use App\Http\Controllers\Api\Portal\ResultController as PortalResultController;
+use App\Http\Controllers\Api\Portal\RoutineController as PortalRoutineController;
 use App\Http\Controllers\Api\QuestionBank\QuestionController;
 use App\Http\Controllers\Api\QuestionBank\QuestionPaperController;
 use App\Http\Controllers\Api\Reporting\DocumentTemplateController;
@@ -130,6 +140,17 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
         });
 
         Route::get('pages/{path}', [PublicPageController::class, 'show'])->where('path', '.*');
+    });
+
+    // Payment provider callbacks. Necessarily public: bKash and Nagad arrive as a browser
+    // redirect and SSLCommerz also as a server-to-server IPN, none of them carrying our session.
+    // Authenticity is proved per-provider inside the adapter (a signed field, or a second
+    // authenticated call back to the provider) — never assumed from the request reaching us.
+    Route::prefix('payments')->middleware('throttle:payment-callback')->group(function () {
+        Route::match(['get', 'post'], 'callback/{provider}', [PaymentCallbackController::class, 'handle'])
+            ->name('payments.callback');
+        // Lets the payer's own return screen show an outcome without logging in.
+        Route::get('status/{reference}', [PaymentCallbackController::class, 'status']);
     });
 
     // Authenticated (Sanctum SPA cookie session) + active-branch context.
@@ -468,6 +489,53 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
 
             // Reports
             Route::get('reports/{type}', [FeeReportController::class, 'show'])->where('type', 'daily-collection|dues-summary');
+        });
+
+        // ---- Online payment -----------------------------------------------------
+        // Settlement is shared with the public callback above; these are the office-side views:
+        // which providers are live, starting a payment for a payer, and the reconciliation list
+        // of payments that arrived without producing a receipt.
+        Route::prefix('payments')->middleware('permission:fees.manage')->group(function () {
+            Route::get('gateways', [PaymentGatewayConfigController::class, 'index']);
+            Route::match(['put', 'patch'], 'gateways/{provider}', [PaymentGatewayConfigController::class, 'update'])
+                ->where('provider', 'bkash|nagad|sslcommerz');
+
+            Route::get('providers', [PaymentIntentController::class, 'providers']);
+            Route::get('intents', [PaymentIntentController::class, 'index']);
+            Route::post('intents', [PaymentIntentController::class, 'store']);
+            Route::get('intents/{id}', [PaymentIntentController::class, 'show'])->whereNumber('id');
+            Route::post('intents/{id}/resettle', [PaymentIntentController::class, 'resettle'])->whereNumber('id');
+        });
+
+        // Issuing guardian/student logins. Governed with the student record itself, since that is
+        // what the login grants sight of.
+        Route::prefix('portal-accounts')->middleware('permission:students.manage')->group(function () {
+            Route::get('/', [PortalAccountController::class, 'index']);
+            Route::post('/', [PortalAccountController::class, 'store']);
+            Route::match(['put', 'patch'], '{id}', [PortalAccountController::class, 'update'])->whereNumber('id');
+            Route::post('{id}/reset-password', [PortalAccountController::class, 'resetPassword'])->whereNumber('id');
+            Route::delete('{id}', [PortalAccountController::class, 'destroy'])->whereNumber('id');
+        });
+
+        // ---- Guardian / student portal -------------------------------------------
+        // Read-only apart from starting a payment. `portal` resolves which student this login may
+        // see and publishes it to PortalContext; no controller below takes a student id from the
+        // request, so there is no parameter here that can widen access.
+        Route::prefix('portal')->middleware(['permission:portal.access', 'portal'])->group(function () {
+            Route::get('profile', [PortalProfileController::class, 'show']);
+            Route::get('results', [PortalResultController::class, 'index']);
+            Route::get('results/{examId}', [PortalResultController::class, 'show'])->whereNumber('examId');
+            Route::get('attendance', [PortalAttendanceController::class, 'index']);
+            Route::get('notices', [PortalNoticeController::class, 'index']);
+            Route::get('routine', [PortalRoutineController::class, 'index']);
+            // Branch-wide dates only (holidays, exam days, events) — nothing student-specific,
+            // so the Academic feed is reused rather than duplicated.
+            Route::get('calendar', [CalendarController::class, 'index']);
+
+            Route::get('fees/dues', [PortalFeeController::class, 'dues']);
+            Route::get('fees/collections', [PortalFeeController::class, 'collections']);
+            Route::get('fees/payments', [PortalFeeController::class, 'payments']);
+            Route::post('fees/pay', [PortalFeeController::class, 'pay']);
         });
 
         // ---- Payroll module ----------------------------------------------------

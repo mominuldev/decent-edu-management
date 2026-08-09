@@ -2,10 +2,6 @@
 
 namespace App\Providers;
 
-use App\Events\FeeCollected;
-use App\Events\PayrollApproved;
-use App\Listeners\PostFeeCollectionToLedger;
-use App\Listeners\PostPayrollToLedger;
 use App\Models\Cms\Event as EventModel;
 use App\Models\Cms\Notice;
 use App\Models\Cms\Page;
@@ -18,12 +14,12 @@ use App\Services\Cms\Blocks\BlockRegistry;
 use App\Services\Sms\LogSmsGateway;
 use App\Services\Sms\SmsGatewayInterface;
 use App\Support\BranchContext;
+use App\Support\PortalContext;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -38,6 +34,9 @@ class AppServiceProvider extends ServiceProvider
     {
         // One active-branch context per request, shared across scope + middleware.
         $this->app->scoped(BranchContext::class);
+
+        // Same shape for the portal: the scoped student, resolved once by EnsurePortalScope.
+        $this->app->scoped(PortalContext::class);
 
         // No real SMS gateway is configured for this project — see LogSmsGateway docblock.
         $this->app->bind(SmsGatewayInterface::class, LogSmsGateway::class);
@@ -62,13 +61,13 @@ class AppServiceProvider extends ServiceProvider
             'term' => Term::class,
         ]);
 
-        // Fees stays ignorant of Accounting internals — a receive voucher is posted async-free,
-        // in the same request, so the receipt response can include GL confirmation.
-        Event::listen(FeeCollected::class, PostFeeCollectionToLedger::class);
-
-        // Same contract for Payroll: approving a run posts its payment voucher in-request,
-        // so the approval response reflects a GL that already balances.
-        Event::listen(PayrollApproved::class, PostPayrollToLedger::class);
+        // Ledger posting is wired by Laravel's listener discovery, which registers every handle()
+        // in app/Listeners against its type-hinted event:
+        //   FeeCollected  -> PostFeeCollectionToLedger   (receipt posts a receive voucher)
+        //   PayrollApproved -> PostPayrollToLedger       (approval posts a payment voucher)
+        // Both run in-request rather than queued, so the response reflects a GL that already
+        // balances. They are deliberately NOT re-registered here: listing them again registered
+        // each listener twice, and every fee collection posted two identical vouchers.
 
         // The SPA (same origin as the API) owns the reset-password screen, not a Blade view.
         ResetPassword::createUrlUsing(fn (User $notifiable, string $token) => rtrim(config('app.url'), '/')
@@ -89,6 +88,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('sms', fn (Request $r) => Limit::perMinute(20)->by($r->user()?->id ?? $r->ip()));
         RateLimiter::for('reports', fn (Request $r) => Limit::perMinute(30)->by($r->user()?->id ?? $r->ip()));
         RateLimiter::for('bulk-import', fn (Request $r) => Limit::perMinute(5)->by($r->user()?->id ?? $r->ip()));
+
+        // The payment callback is public and unauthenticated. Keyed by IP because the provider,
+        // not the payer, is the caller — generous enough for genuine retries and IPN storms.
+        RateLimiter::for('payment-callback', fn (Request $r) => Limit::perMinute(120)->by($r->ip()));
 
         // Throws on any lazy-loaded relation outside prod so N+1s surface in dev/tests
         // instead of silently costing extra queries per row in production.

@@ -4,7 +4,7 @@ import {
     LayoutDashboard, UserPlus, GraduationCap, BookOpen, Users, CalendarCheck,
     CalendarClock, ClipboardList, Trophy, Wallet, Landmark, MessageSquare,
     IdCard, Globe, ShieldCheck, Settings, Search, Bell, Menu, X, Sun, Moon,
-    ChevronDown, LogOut, History, Briefcase, Banknote, FileQuestion,
+    ChevronDown, LogOut, History, Briefcase, Banknote, FileQuestion, KeyRound,
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useTheme } from '@/app/theme';
@@ -21,6 +21,7 @@ const nav: Group[] = [
         items: [
             { to: '/admissions', label: 'Admissions', icon: UserPlus },
             { to: '/students', label: 'Students', icon: GraduationCap },
+            { to: '/portal-accounts', label: 'Portal Logins', icon: KeyRound },
             { to: '/academic', label: 'Academic Setup', icon: BookOpen },
         ],
     },

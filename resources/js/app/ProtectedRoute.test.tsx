@@ -30,6 +30,7 @@ function makeSession(mustReset: boolean): Session {
     active_branch: null,
     branches: [],
     permissions: [],
+    portal: null,
   };
 }
 

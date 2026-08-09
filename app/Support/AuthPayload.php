@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Branch;
+use App\Models\Portal\PortalAccount;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Spatie\Permission\PermissionRegistrar;
@@ -25,6 +26,7 @@ class AuthPayload
 
         $roleName = $user->getRoleNames()->first();
         $isSuper = $roleName === 'Super Admin';
+        $permissions = $user->getAllPermissions()->pluck('name');
 
         return [
             'user' => [
@@ -42,7 +44,40 @@ class AuthPayload
                 : null,
             'active_branch' => $active ? self::branch($active) : null,
             'branches' => $branches->map(fn (Branch $b) => self::branch($b))->values(),
-            'permissions' => $isSuper ? ['*'] : $user->getAllPermissions()->pluck('name')->values(),
+            'permissions' => $isSuper ? ['*'] : $permissions->values(),
+            // Present only for guardian/student logins. Its presence is what sends the SPA to
+            // /portal instead of the admin dashboard — the same session mechanism either way.
+            'portal' => self::portal($user, $active?->id, $permissions->contains('portal.access')),
+        ];
+    }
+
+    /** @return array{students: array<int, array<string, mixed>>}|null */
+    private static function portal(User $user, ?int $branchId, bool $hasAccess): ?array
+    {
+        if ($branchId === null || ! $hasAccess) {
+            return null;
+        }
+
+        $accounts = PortalAccount::with('student:id,name,student_uid,photo_path')
+            ->withoutBranchScope()
+            ->where('branch_id', $branchId)
+            ->where('user_id', $user->id)
+            ->where('status', true)
+            ->orderBy('id')
+            ->get();
+
+        if ($accounts->isEmpty()) {
+            return null;
+        }
+
+        return [
+            'students' => $accounts->map(fn (PortalAccount $a) => [
+                'student_id' => $a->student_id,
+                'name' => $a->student?->name,
+                'student_uid' => $a->student?->student_uid,
+                'photo_path' => $a->student?->photo_path,
+                'relation' => $a->relation,
+            ])->values()->all(),
         ];
     }
 
