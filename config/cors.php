@@ -28,9 +28,17 @@ return [
 
     'allowed_origins_patterns' => [],
 
-    'allowed_headers' => ['content-type', 'accept', 'x-requested-with', 'authorization', 'x-xsrf-token'],
+    // x-branch-id lets a token client pick its branch without a session (see
+    // EnsureBranchContext). It has to be listed here or a browser rejects the
+    // request at preflight before it ever reaches the application — which is
+    // invisible from a native client, where there is no preflight at all.
+    'allowed_headers' => [
+        'content-type', 'accept', 'x-requested-with', 'authorization', 'x-xsrf-token', 'x-branch-id',
+    ],
 
-    'exposed_headers' => [],
+    // Conditional GETs are useless to a browser client that cannot read the tag
+    // it is meant to send back.
+    'exposed_headers' => ['etag'],
 
     'max_age' => 0,
 
