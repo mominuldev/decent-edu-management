@@ -408,6 +408,18 @@ attendance or documents through any endpoint or parameter.
 > Portal logins are ordinary users holding the **Guardian** role, whose only permission is
 > `portal.access`. That permission is deliberately excluded from the Admin grant: `AuthPayload`
 > keys the portal off it, and granting it to administrators would route them into the portal.
+>
+> **A leak this workstream shipped, found later.** The isolation suite asked "can account A read
+> student B" and never asked "what else can a guardian reach at all". A handful of endpoints carry
+> no `permission:` gate — `dashboard`, `users`, `roles`, `settings/branch` — because when they were
+> written every authenticated user was staff. Phase 7 broke that assumption, and they were serving
+> parents the branch's fee totals and every colleague's name and email. `EnsureStaffAccess`
+> (alias `staff`) now rejects an account whose only permission is `portal.access`; a teacher whose
+> child attends the school holds other permissions and keeps their staff access. Both cases are
+> asserted in `PortalIsolationTest`.
+>
+> The general lesson: a new *class* of account invalidates every "any authenticated user may…"
+> decision made before it existed. Introducing one means auditing those, not only the new surface.
 
 ---
 

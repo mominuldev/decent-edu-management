@@ -220,6 +220,48 @@ class PortalIsolationTest extends TestCase
         $this->getJson('/api/v1/portal/profile')->assertStatus(403);
     }
 
+    /**
+     * The other half of isolation, and the half this suite originally missed:
+     * not just "can a guardian read another student", but "what else can a
+     * guardian reach at all".
+     *
+     * These endpoints carry no `permission:` gate — they were written when every
+     * authenticated user was staff, and they served portal logins the branch's
+     * fee totals and every colleague's name and email.
+     */
+    public function test_a_guardian_cannot_reach_the_staff_surface(): void
+    {
+        $this->actingAs($this->guardian);
+
+        foreach ([
+            '/api/v1/dashboard',          // branch-wide counts and today's collection
+            '/api/v1/users',              // every member of staff, with emails
+            '/api/v1/roles',
+            '/api/v1/settings/branch',
+            '/api/v1/settings/branches',
+        ] as $endpoint) {
+            $this->getJson($endpoint)->assertStatus(403, "{$endpoint} was readable by a guardian");
+        }
+    }
+
+    /** A teacher whose child attends the school is both, and keeps their staff access. */
+    public function test_a_staff_member_who_is_also_a_guardian_keeps_staff_access(): void
+    {
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->branch->id);
+        Permission::firstOrCreate(['name' => 'students.manage', 'guard_name' => 'web']);
+
+        $teacherRole = Role::firstOrCreate(['name' => 'Teacher', 'guard_name' => 'web']);
+        $teacherRole->syncPermissions(['students.manage', 'portal.access']);
+
+        $this->guardian->syncRoles([$teacherRole]);
+
+        $this->actingAs($this->guardian);
+
+        $this->getJson('/api/v1/dashboard')->assertStatus(200);
+        // …and the portal still works for their own child.
+        $this->getJson('/api/v1/portal/profile')->assertStatus(200)->assertJsonPath('data.student.name', 'Ana');
+    }
+
     public function test_the_portal_is_closed_to_anonymous_requests(): void
     {
         foreach (self::READ_ENDPOINTS as $endpoint) {

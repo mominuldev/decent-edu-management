@@ -183,10 +183,13 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
         Route::delete('mobile/devices', [DeviceTokenController::class, 'destroy']);
 
         Route::prefix('settings')->group(function () {
+            Route::match(['put', 'patch'], 'profile', [SettingsController::class, 'updateProfile']);
+        });
+
+        Route::prefix('settings')->middleware('staff')->group(function () {
             Route::get('branch', [SettingsController::class, 'getBranchSettings']);
             Route::match(['put', 'patch'], 'branch', [SettingsController::class, 'updateBranchSettings']);
             Route::get('system', [SettingsController::class, 'getSystemSettings']);
-            Route::match(['put', 'patch'], 'profile', [SettingsController::class, 'updateProfile']);
             // Branch management (org-level)
             Route::get('branches', [SettingsController::class, 'listBranches']);
             Route::post('branches', [SettingsController::class, 'createBranch']);
@@ -197,7 +200,7 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
         // ---- Users & Roles -----------------------------------------------------
         // GET routes stay open to any authenticated user (the SPA needs role/permission
         // names to render its own nav); only mutations require users.manage.
-        Route::prefix('users')->group(function () {
+        Route::prefix('users')->middleware('staff')->group(function () {
             Route::get('/', [UserController::class, 'index']);
             Route::get('{id}', [UserController::class, 'show'])->whereNumber('id');
             Route::middleware('permission:users.manage')->group(function () {
@@ -208,7 +211,7 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
             });
         });
 
-        Route::prefix('roles')->group(function () {
+        Route::prefix('roles')->middleware('staff')->group(function () {
             Route::get('/', [RoleController::class, 'index']);
             Route::get('permissions', [RoleController::class, 'permissions']);
             Route::match(['put', 'patch'], '{id}/permissions', [RoleController::class, 'updatePermissions'])
@@ -217,7 +220,7 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
 
         Route::get('audit-logs', [AuditLogController::class, 'index'])->middleware('permission:audit.view');
 
-        Route::get('dashboard', [DashboardController::class, 'index']);
+        Route::get('dashboard', [DashboardController::class, 'index'])->middleware('staff');
 
         // ---- Academic module -------------------------------------------------
         Route::prefix('academic')->middleware('permission:academic.manage')->group(function () use ($setupSlugs) {
