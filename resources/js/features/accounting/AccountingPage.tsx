@@ -2,11 +2,14 @@ import { useState } from 'react';
 import { cn } from '@/lib/cn';
 import { LedgerAccountsPanel } from './LedgerAccountsPanel';
 import { VouchersPanel } from './VouchersPanel';
+import { CashbookPanel } from './CashbookPanel';
 import { AccountingReportsPanel } from './AccountingReportsPanel';
 
 const tabs = [
     { key: 'ledgers', label: 'Chart of Accounts', render: () => <LedgerAccountsPanel /> },
     { key: 'vouchers', label: 'Vouchers', render: () => <VouchersPanel /> },
+    { key: 'expenses', label: 'Expenses', render: () => <CashbookPanel kind="expense" /> },
+    { key: 'funds', label: 'Funds', render: () => <CashbookPanel kind="fund" /> },
     { key: 'reports', label: 'Reports', render: () => <AccountingReportsPanel /> },
 ];
 

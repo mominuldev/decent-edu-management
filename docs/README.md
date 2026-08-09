@@ -54,6 +54,8 @@ mixed with confirmed facts.
 | 09 | [Testing & Deployment](./09-testing-and-deployment.md) | Phase 13 |
 | 11 | [Deployment Runbook](./11-deployment-runbook.md) | Phase 13 (ops) |
 | 10 | [Roadmap, Risks & Open Questions](./10-roadmap-risks-open-questions.md) | Phase 14 |
+| 12 | [Acadion Competitive Comparison](./12-acadion-competitive-comparison.html) | Post-launch review |
+| 13 | [Improvement Plan](./13-improvement-plan.md) | Post-launch build plan |
 
 The final consolidated architecture document (Phase 15, all 22 sections) is the union of these files;
 this README is its Executive Summary.

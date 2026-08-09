@@ -77,4 +77,10 @@ class SeatPlanReport extends ReportDefinition
     {
         return $data['rows']->map(fn (array $r) => [$r['roll'], $r['name'], $r['room'], $r['seat_no']])->all();
     }
+
+    /** Has shipped design variants — see Print Settings. */
+    public function documentType(): ?string
+    {
+        return 'seat_plan';
+    }
 }

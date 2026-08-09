@@ -20,8 +20,12 @@ class Employee extends Model
         'employee_uid',
         'name',
         'name_bn',
+        'employee_type',
         'designation_id',
         'hr_section_id',
+        'education',
+        'is_department_head',
+        'monthly_salary',
         'sex',
         'religion',
         'blood_group',
@@ -48,6 +52,8 @@ class Employee extends Model
             'joining_date' => 'date',
             'leaving_date' => 'date',
             'qualifications' => 'array',
+            'is_department_head' => 'boolean',
+            'monthly_salary' => 'decimal:2',
         ];
     }
 
@@ -89,10 +95,19 @@ class Employee extends Model
         return $query->where('status', 'active');
     }
 
-    // Scope for teachers (employees assigned to subjects)
+    /**
+     * Teaching staff. Keyed off employee_type, not off having subject assignments — a teacher
+     * hired today with nothing timetabled yet is still a teacher, and used to be invisible here.
+     */
     public function scopeTeachers($query)
     {
-        return $query->whereHas('subjectTeachers');
+        return $query->where('employee_type', 'teacher');
+    }
+
+    /** Non-teaching staff. */
+    public function scopeStaff($query)
+    {
+        return $query->where('employee_type', 'staff');
     }
 
     // Scope for specific employment type

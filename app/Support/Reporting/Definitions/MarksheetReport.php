@@ -88,4 +88,10 @@ class MarksheetReport extends ReportDefinition
             $r['name'], $r['total_marks'], $r['total_obtained'], $r['gpa'], $r['is_pass'] ? 'Pass' : 'Fail', $r['class_position'], $r['section_position'],
         ])->all();
     }
+
+    /** Has shipped design variants — see Print Settings. */
+    public function documentType(): ?string
+    {
+        return 'transcript';
+    }
 }

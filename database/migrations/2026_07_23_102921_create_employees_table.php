@@ -20,13 +20,24 @@ return new class extends Migration
             $table->string('name');
             $table->string('name_bn')->nullable();
 
+            // Teaching vs. non-teaching. One table, because subject_teacher, routines,
+            // attendance, class_teacher_configs and payroll all key off employees.id — the
+            // separation users see (Teachers vs Staff) is drawn here, not by splitting the table.
+            $table->enum('employee_type', ['teacher', 'staff'])->default('staff');
+
             // Job details
             $table->foreignId('designation_id')->constrained('designations')->onDelete('restrict');
             $table->foreignId('hr_section_id')->nullable()->constrained('hr_sections')->onDelete('restrict');
+            // Teacher-only in practice; nullable here and enforced per-type in the FormRequest.
+            $table->string('education')->nullable();
+            $table->boolean('is_department_head')->default(false);
+            // Basis for payroll generation.
+            $table->decimal('monthly_salary', 12, 2)->nullable();
 
             // Personal details
             $table->enum('sex', ['male', 'female', 'other']);
             $table->string('religion')->nullable();
+            $table->string('blood_group')->nullable();
             $table->date('dob')->nullable();
             $table->string('mobile')->nullable();
             $table->string('email')->nullable();
@@ -54,6 +65,7 @@ return new class extends Migration
 
             // Indexes
             $table->index(['branch_id', 'status']);
+            $table->index(['branch_id', 'employee_type', 'status']);
             $table->unique(['branch_id', 'employee_uid']);
             $table->index(['branch_id', 'mobile']);
         });

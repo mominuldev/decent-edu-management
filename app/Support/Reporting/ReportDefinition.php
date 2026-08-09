@@ -3,6 +3,7 @@
 namespace App\Support\Reporting;
 
 use App\Models\Branch;
+use App\Models\Reporting\DocumentTemplate;
 use App\Support\BranchContext;
 
 /**
@@ -56,5 +57,29 @@ abstract class ReportDefinition
         $id = app(BranchContext::class)->id();
 
         return $id ? Branch::find($id) : null;
+    }
+
+    /**
+     * Which printed document this report produces, if any — drives the design chosen in Print
+     * Settings. Null means the report has no shipped design variants.
+     */
+    public function documentType(): ?string
+    {
+        return null;
+    }
+
+    /**
+     * The design key the active branch prints for this report, resolved once so the Blade view
+     * can branch on it. Always returns a usable key, even before Print Settings is visited.
+     */
+    public function designKey(): string
+    {
+        $type = $this->documentType();
+
+        if ($type === null) {
+            return DocumentTemplate::FALLBACK;
+        }
+
+        return DocumentTemplate::designFor(app(BranchContext::class)->id(), $type);
     }
 }

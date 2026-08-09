@@ -16,6 +16,8 @@ return new class extends Migration
             $table->string('report_key');
             $table->enum('format', ['pdf', 'excel']);
             $table->json('params')->nullable();
+            // Hash of $params, so an identical request can reuse a ready artifact instead of requeuing.
+            $table->string('params_hash', 32)->nullable();
             $table->enum('status', ['pending', 'processing', 'ready', 'failed'])->default('pending');
             $table->string('file_path')->nullable();
             $table->text('error_message')->nullable();
@@ -24,6 +26,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->index(['branch_id', 'report_key', 'status'], 'report_artifact_branch_key_status_index');
+            $table->index(['branch_id', 'report_key', 'format', 'params_hash'], 'report_artifact_dedup_index');
         });
     }
 

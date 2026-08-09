@@ -35,7 +35,11 @@ class GenerateReportArtifact implements ShouldQueue
             $path = "reports/{$this->branchId}/{$artifact->report_key}-{$artifact->id}.".($artifact->format === 'pdf' ? 'pdf' : 'xlsx');
 
             if ($artifact->format === 'pdf') {
-                Storage::put($path, Pdf::loadView($definition->pdfView(), ['title' => $definition->title(), 'data' => $data])->output());
+                Storage::put($path, Pdf::loadView($definition->pdfView(), [
+                    'title' => $definition->title(),
+                    'data' => $data,
+                    'design' => $definition->designKey(),
+                ])->output());
             } else {
                 Excel::store(new GenericArrayExport($definition->excelRows($data), $definition->excelHeadings() ?? []), $path);
             }

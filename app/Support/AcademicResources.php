@@ -37,11 +37,15 @@ class AcademicResources
             'sections' => self::simple(Section::class, 'sections'),
             'groups' => self::simple(Group::class, 'groups'),
             'categories' => self::simple(Category::class, 'categories'),
-            'subjects' => self::simple(Subject::class, 'subjects', ['code'], [
+            'subjects' => self::simple(Subject::class, 'subjects', ['code', 'type'], [
                 'code' => ['nullable', 'string', 'max:50'],
+                'type' => ['sometimes', Rule::in(self::SUBJECT_TYPES)],
             ]),
         ];
     }
+
+    /** Subject classification — drives 4th-subject handling and practical/theory mark splits. */
+    public const SUBJECT_TYPES = ['core', 'optional', 'practical', 'theory'];
 
     public static function find(string $resource): ?array
     {

@@ -187,3 +187,39 @@ export async function migrateStudents(payload: {
   const { data } = await api.post(`${base}/migrate`, payload);
   return data;
 }
+// ---- Year rollover (Phase 5) ---------------------------------------------------------
+
+export type PromotionAction = 'promote' | 'repeat' | 'graduate' | 'blocked';
+
+export interface PromotionRow {
+    student_id: number;
+    name: string | null;
+    student_uid: string | null;
+    roll: string;
+    from_class: string;
+    to_class: string | null;
+    action: PromotionAction;
+    reason: string | null;
+}
+
+export interface PromotionPlan {
+    rows: PromotionRow[];
+    summary: { total: number; promote: number; repeat: number; graduate: number; blocked: number };
+}
+
+export interface PromotionPayload {
+    from_academic_year_id: number;
+    to_academic_year_id: number;
+    class_config_id: number;
+    repeat_student_ids?: number[];
+}
+
+export async function previewPromotion(payload: PromotionPayload): Promise<PromotionPlan> {
+    const { data } = await api.post(`${base}/migrate/preview`, payload);
+    return data.data as PromotionPlan;
+}
+
+export async function applyPromotion(payload: PromotionPayload): Promise<{ promoted: number; repeated: number; graduated: number; blocked: number }> {
+    const { data } = await api.post(`${base}/migrate`, payload);
+    return data.data;
+}

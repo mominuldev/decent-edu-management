@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
@@ -16,9 +17,12 @@ use Illuminate\Support\Carbon;
  */
 class Voucher extends Model
 {
-    use Auditable, BelongsToBranch, HasFactory;
+    use Auditable, BelongsToBranch, HasFactory, SoftDeletes;
 
-    protected $fillable = ['type', 'voucher_no', 'date', 'note', 'total', 'created_by'];
+    protected $fillable = [
+        'type', 'voucher_no', 'date', 'note', 'total', 'created_by',
+        'kind', 'title', 'payment_method', 'contributor',
+    ];
 
     protected function casts(): array
     {

@@ -19,6 +19,10 @@ return new class extends Migration
                 $table->string('name_bn')->nullable();
                 if ($name === 'subjects') {
                     $table->string('code')->nullable();
+                    // Drives how the subject is treated in exams and on printed documents:
+                    // optional subjects feed the 4th-subject rule, practical/theory split a
+                    // subject's marks across separate components.
+                    $table->enum('type', ['core', 'optional', 'practical', 'theory'])->default('core');
                 }
                 $table->unsignedInteger('serial')->default(0);
                 $table->boolean('status')->default(true);

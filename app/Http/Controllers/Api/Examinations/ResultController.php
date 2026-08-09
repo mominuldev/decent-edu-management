@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Academic\ClassConfig;
 use App\Models\AuditLog;
 use App\Models\Examinations\ExamConfig;
+use App\Models\Examinations\ExamContributionGroup;
 use App\Models\Examinations\Grade;
 use App\Models\Examinations\Mark;
 use App\Models\Examinations\MarkConfig;
@@ -21,6 +22,7 @@ use App\Support\Reporting\Definitions\MeritListReport;
 use App\Support\Reporting\Definitions\TabulationSheetReport;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
@@ -99,9 +101,28 @@ class ResultController extends Controller
         $data = $request->validate([
             'class_config_id' => ['required', 'integer', Rule::exists('class_configs', 'id')->where('branch_id', $branchId)],
             'exam_id' => ['required', 'integer', Rule::exists('exams', 'id')->where('branch_id', $branchId)], // the target combined exam
+            'group_id' => ['nullable', 'integer'],
         ]);
 
         $classConfig = ClassConfig::findOrFail($data['class_config_id']);
+
+        $groups = ExamContributionGroup::with('exams:id')->where('exam_id', $data['exam_id'])->get();
+
+        $processed = $groups->isEmpty()
+            ? $this->finalProcessEqualWeight($data, $classConfig)
+            : $this->finalProcessWeighted($data, $classConfig, $groups);
+
+        $this->logResultAction($branchId, 'final_process', $data + ['subject_results_processed' => $processed]);
+
+        return ApiResponse::success(['subject_results_processed' => $processed], 'Final process completed.');
+    }
+
+    /**
+     * Legacy behaviour, kept as the default when no contribution is configured: an
+     * equal-weight average of the exams listed in the class's ExamConfig.
+     */
+    private function finalProcessEqualWeight(array $data, ClassConfig $classConfig): int
+    {
         $examConfig = ExamConfig::where('class_id', $classConfig->class_id)->with('exams')->first();
         abort_if(! $examConfig, 422, 'No exam config found for this class — configure which exams to combine first.');
 
@@ -139,9 +160,126 @@ class ResultController extends Controller
             }
         });
 
-        $this->logResultAction($branchId, 'final_process', $data + ['subject_results_processed' => $processed]);
+        return $processed;
+    }
 
-        return ApiResponse::success(['subject_results_processed' => $processed], 'Final process completed.');
+    /**
+     * Weighted combination. Each contribution group pools its exams — total obtained over
+     * total marks — and claims its share of the subject percentage; whatever the groups do
+     * not claim is carried by this exam's own papers.
+     *
+     * Own-paper marks are read from `marks` directly rather than from this exam's
+     * StudentExamResult row, because that row is what this method overwrites — deriving it
+     * from raw marks keeps re-running idempotent.
+     *
+     * @param  Collection<int, ExamContributionGroup>  $groups
+     */
+    private function finalProcessWeighted(array $data, ClassConfig $classConfig, $groups): int
+    {
+        $claimed = round((float) $groups->sum('weight_percent'), 2);
+        $ownWeight = round(100 - $claimed, 2);
+
+        $contributingExamIds = $groups->flatMap(fn (ExamContributionGroup $g) => $g->exams->pluck('id'))->unique();
+
+        $contributed = StudentExamResult::where('class_config_id', $data['class_config_id'])
+            ->whereIn('exam_id', $contributingExamIds)
+            ->get()
+            ->groupBy(fn (StudentExamResult $r) => $r->student_id.':'.$r->subject_id);
+
+        $own = $this->ownPaperTotals($data['class_config_id'], $data['exam_id'], $data['group_id'] ?? null);
+
+        // Every student/subject seen in either source needs a combined row.
+        $keys = $contributed->keys()->merge($own->keys())->unique();
+
+        $processed = 0;
+        DB::transaction(function () use ($keys, $contributed, $own, $groups, $ownWeight, $data, $classConfig, &$processed) {
+            foreach ($keys as $key) {
+                [$studentId, $subjectId] = explode(':', $key);
+                $rows = $contributed->get($key, collect());
+                $ownRow = $own->get($key);
+
+                $percent = 0.0;
+                $anyAbsent = $rows->contains('is_absent', true);
+
+                foreach ($groups as $group) {
+                    $ids = $group->exams->pluck('id');
+                    $inGroup = $rows->whereIn('exam_id', $ids);
+
+                    // A group with nothing recorded yet contributes zero rather than
+                    // silently redistributing its weight to the other groups.
+                    $totalMarks = (float) $inGroup->sum('total_marks');
+                    $groupPercent = $totalMarks > 0 ? ($inGroup->sum('obtained_marks') / $totalMarks) * 100 : 0.0;
+
+                    $percent += $groupPercent * ((float) $group->weight_percent / 100);
+                }
+
+                if ($ownWeight > 0 && $ownRow !== null) {
+                    $ownPercent = $ownRow['total'] > 0 ? ($ownRow['obtained'] / $ownRow['total']) * 100 : 0.0;
+                    $percent += $ownPercent * ($ownWeight / 100);
+                    $anyAbsent = $anyAbsent || $ownRow['is_absent'];
+                }
+
+                // The combined subject is reported on the target exam's own paper scale
+                // where it has one, otherwise on the average scale of its contributors.
+                $scale = $ownRow['total'] ?? (float) $rows->avg('total_marks');
+                $passScale = $ownRow['pass'] ?? (float) $rows->avg(fn (StudentExamResult $r) => $this->subjectPassMark($r));
+
+                if ($scale <= 0) {
+                    continue;
+                }
+
+                $this->upsertSubjectResult(
+                    studentId: (int) $studentId,
+                    examId: $data['exam_id'],
+                    subjectId: (int) $subjectId,
+                    classConfigId: $data['class_config_id'],
+                    classId: $classConfig->class_id,
+                    totalMarks: $scale,
+                    totalPassMark: $passScale,
+                    isAbsent: $anyAbsent,
+                    obtainedMarks: ($percent / 100) * $scale,
+                );
+                $processed++;
+            }
+        });
+
+        return $processed;
+    }
+
+    /**
+     * Per student+subject totals for the target exam's own components, straight from marks.
+     *
+     * @return Collection<string, array{total: float, pass: float, obtained: float, is_absent: bool}>
+     */
+    private function ownPaperTotals(int $classConfigId, int $examId, ?int $groupId)
+    {
+        $configs = MarkConfig::where('class_config_id', $classConfigId)
+            ->where('exam_id', $examId)
+            ->where('group_id', $groupId)
+            ->where('status', true)
+            ->get()
+            ->groupBy('subject_id');
+
+        if ($configs->isEmpty()) {
+            return collect();
+        }
+
+        $marks = Mark::whereIn('mark_config_id', $configs->flatten()->pluck('id'))->get();
+        $configById = $configs->flatten()->keyBy('id');
+
+        return $marks
+            ->groupBy(fn (Mark $m) => $m->student_id.':'.$configById[$m->mark_config_id]->subject_id)
+            ->map(function ($group, string $key) use ($configs) {
+                $subjectId = (int) explode(':', $key)[1];
+                $subjectConfigs = $configs->get($subjectId, collect());
+
+                return [
+                    'total' => (float) $subjectConfigs->sum('total_marks'),
+                    'pass' => (float) $subjectConfigs->sum('pass_mark'),
+                    'obtained' => (float) $group->sum('obtained'),
+                    'is_absent' => $group->contains('is_absent', true),
+                ];
+            });
     }
 
     public function meritProcess(Request $request): JsonResponse

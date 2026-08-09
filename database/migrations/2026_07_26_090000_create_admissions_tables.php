@@ -25,6 +25,17 @@ return new class extends Migration
             $table->date('start_date')->nullable();
             $table->date('end_date')->nullable();
             $table->enum('status', ['open', 'closed'])->default('open');
+
+            // How applicants are ranked when the drive closes.
+            //   examination — weighted entrance marks (see admission_exam_subjects)
+            //   lottery     — seeded random draw; the seed is stored so a result is reproducible
+            //   fcfs        — order of application
+            $table->enum('selection_method', ['examination', 'lottery', 'fcfs'])->default('examination');
+            $table->unsignedInteger('total_seats')->nullable(); // null = uncapped
+            $table->decimal('application_fee', 10, 2)->nullable();
+            $table->unsignedBigInteger('lottery_seed')->nullable();
+            $table->timestamp('selected_at')->nullable();
+
             $table->unsignedInteger('serial')->default(0);
             $table->foreignId('created_by')->nullable()->constrained('users');
             $table->foreignId('updated_by')->nullable()->constrained('users');
@@ -96,10 +107,42 @@ return new class extends Migration
             $table->index(['branch_id', 'admission_year_id', 'status'], 'application_year_status_index');
             $table->index(['branch_id', 'class_config_id'], 'application_class_index');
         });
+
+        // Entrance-exam papers for a drive, each carrying a share of the applicant's score.
+        // Weights across a drive must total 100%.
+        Schema::create('admission_exam_subjects', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('branch_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('admission_year_id')->constrained('admission_years')->cascadeOnDelete();
+            $table->foreignId('subject_id')->constrained('subjects')->cascadeOnDelete();
+            $table->decimal('total_marks', 6, 2);
+            $table->decimal('weight_percent', 5, 2);
+            $table->unsignedInteger('serial')->default(0);
+            $table->timestamps();
+
+            $table->unique(['admission_year_id', 'subject_id'], 'admission_exam_subject_unique');
+        });
+
+        // One applicant's mark on one entrance paper.
+        Schema::create('admission_application_marks', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('branch_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('admission_application_id')->constrained('admission_applications')->cascadeOnDelete();
+            $table->foreignId('admission_exam_subject_id')->constrained('admission_exam_subjects')->cascadeOnDelete();
+            $table->decimal('obtained', 6, 2);
+            $table->timestamps();
+
+            $table->unique(
+                ['admission_application_id', 'admission_exam_subject_id'],
+                'admission_application_mark_unique'
+            );
+        });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('admission_application_marks');
+        Schema::dropIfExists('admission_exam_subjects');
         Schema::dropIfExists('admission_applications');
         Schema::dropIfExists('quotas');
         Schema::dropIfExists('admission_years');

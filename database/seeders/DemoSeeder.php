@@ -103,6 +103,9 @@ class DemoSeeder extends Seeder
         // Sample communications, credentials & CMS data (SMS, templates, certificates, website).
         $this->call(CommsCredentialsCmsSeeder::class);
 
+        // Bangladesh national holidays, so every branch starts with a working calendar.
+        $this->call(BangladeshHolidaySeeder::class);
+
         // Public marketing-site pages + header menu mirroring the Next.js frontend routes.
         $this->call(PublicSitePagesSeeder::class);
 
@@ -118,16 +121,16 @@ class DemoSeeder extends Seeder
     {
         $all = [
             'academic.manage', 'admissions.manage', 'students.manage', 'hr.manage', 'routines.manage',
-            'attendance.manage', 'examinations.manage', 'fees.manage', 'accounting.manage',
-            'messaging.manage', 'credentials.manage', 'cms.manage', 'reports.view',
+            'attendance.manage', 'examinations.manage', 'fees.manage', 'accounting.manage', 'payroll.manage',
+            'messaging.manage', 'credentials.manage', 'cms.manage', 'reports.view', 'questions.manage',
             'users.manage', 'audit.view',
         ];
         collect($all)->each(fn (string $p) => Permission::firstOrCreate(['name' => $p, 'guard_name' => 'web']));
 
         $grants = [
             'Admin' => $all,
-            'Accountant' => ['fees.manage', 'accounting.manage', 'reports.view'],
-            'Exam Controller' => ['examinations.manage', 'reports.view'],
+            'Accountant' => ['fees.manage', 'accounting.manage', 'payroll.manage', 'reports.view'],
+            'Exam Controller' => ['examinations.manage', 'questions.manage', 'reports.view'],
             'Teacher' => ['attendance.manage', 'routines.manage', 'examinations.manage'],
         ];
 

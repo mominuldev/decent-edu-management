@@ -171,3 +171,60 @@ export async function getStats(admissionYearId?: number): Promise<AdmissionStats
   });
   return data.data as AdmissionStats;
 }
+
+// ---- Selection engine (Phase 5) ------------------------------------------------------
+
+export interface ExamPaper {
+    id?: number;
+    subject_id: number;
+    subject_name?: string;
+    total_marks: number;
+    weight_percent: number;
+}
+
+export async function listExamPapers(admissionYearId: number): Promise<{ papers: ExamPaper[]; total_weight: number }> {
+    const { data } = await api.get(`${base}/exam-papers`, { params: { admission_year_id: admissionYearId } });
+    return data.data;
+}
+
+export async function saveExamPapers(
+    admissionYearId: number,
+    papers: { subject_id: number; total_marks: number; weight_percent: number }[],
+): Promise<{ papers: ExamPaper[]; total_weight: number }> {
+    const { data } = await api.post(`${base}/exam-papers`, { admission_year_id: admissionYearId, papers });
+    return data.data;
+}
+
+export async function saveApplicationMarks(
+    applicationId: number,
+    marks: { admission_exam_subject_id: number; obtained: number }[],
+): Promise<void> {
+    await api.post(`${base}/application-marks`, { admission_application_id: applicationId, marks });
+}
+
+export interface SelectionResult {
+    selected: number;
+    waiting: number;
+    seats: number | null;
+    method: string;
+    seed: number | null;
+}
+
+export async function runSelection(admissionYearId: number, seed?: number): Promise<SelectionResult> {
+    const { data } = await api.post(`${base}/years/${admissionYearId}/select`, seed ? { seed } : {});
+    return data.data as SelectionResult;
+}
+
+export interface MeritRow {
+    rank: number;
+    application_no: string;
+    name: string;
+    quota: string | null;
+    score: number | null;
+    status: string;
+}
+
+export async function getMeritList(admissionYearId: number): Promise<MeritRow[]> {
+    const { data } = await api.get(`${base}/years/${admissionYearId}/merit-list`);
+    return data.data as MeritRow[];
+}

@@ -22,7 +22,7 @@ return new class extends Migration
 
             // Personal details
             $table->enum('sex', ['male', 'female', 'other']);
-            $table->string('religion')->nullable();
+            $table->enum('religion', ['islam', 'hindu', 'christian', 'buddhist', 'others'])->nullable();
             $table->string('blood_group')->nullable();
             $table->date('dob')->nullable();
             $table->string('birth_certificate_no')->nullable();

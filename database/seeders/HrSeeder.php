@@ -198,8 +198,12 @@ class HrSeeder extends Seeder
                 [
                     'name' => $faker->name($gender === 'male' ? 'male' : 'female'),
                     'name_bn' => $this->generateBanglaName($gender, $faker),
+                    'employee_type' => $isTeacher ? 'teacher' : 'staff',
                     'designation_id' => $designation->id,
                     'hr_section_id' => $hrSection?->id,
+                    'education' => $isTeacher ? $faker->randomElement(['M.Sc.', 'M.A.', 'M.Com.', 'B.Ed.']) : null,
+                    'is_department_head' => $isTeacher && $i % 12 === 0,
+                    'monthly_salary' => $faker->numberBetween(18, 60) * 1000,
                     'sex' => $gender,
                     'religion' => $faker->randomElement(['Islam', 'Hinduism', 'Christianity', 'Buddhism']),
                     'blood_group' => $faker->randomElement(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']),

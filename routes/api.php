@@ -1,13 +1,16 @@
 <?php
 
+use App\Http\Controllers\Api\Academic\CalendarController;
 use App\Http\Controllers\Api\Academic\ClassConfigController;
 use App\Http\Controllers\Api\Academic\SetupController;
 use App\Http\Controllers\Api\Accounting\AccountingReportController;
+use App\Http\Controllers\Api\Accounting\CashbookController;
 use App\Http\Controllers\Api\Accounting\LedgerAccountController;
 use App\Http\Controllers\Api\Accounting\VoucherController;
 use App\Http\Controllers\Api\Admissions\AdmissionYearController;
 use App\Http\Controllers\Api\Admissions\ApplicationController;
 use App\Http\Controllers\Api\Admissions\QuotaController;
+use App\Http\Controllers\Api\Admissions\SelectionController;
 use App\Http\Controllers\Api\Attendance\DeviceController;
 use App\Http\Controllers\Api\Attendance\DeviceMapController;
 use App\Http\Controllers\Api\Attendance\EmployeeAttendanceController;
@@ -47,8 +50,10 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\Examinations\AdmitController;
 use App\Http\Controllers\Api\Examinations\AdmitInstructionController;
 use App\Http\Controllers\Api\Examinations\ClassTeacherConfigController;
+use App\Http\Controllers\Api\Examinations\ContributionController;
 use App\Http\Controllers\Api\Examinations\ExamConfigController;
 use App\Http\Controllers\Api\Examinations\ExamRoutineController;
+use App\Http\Controllers\Api\Examinations\ExamWizardController;
 use App\Http\Controllers\Api\Examinations\FourthSubjectController;
 use App\Http\Controllers\Api\Examinations\GradeController;
 use App\Http\Controllers\Api\Examinations\MarkConfigController;
@@ -64,10 +69,17 @@ use App\Http\Controllers\Api\Fees\FeeWaiverConfigController;
 use App\Http\Controllers\Api\Fees\SetupController as FeesSetupController;
 use App\Http\Controllers\Api\Hr\EmployeeController;
 use App\Http\Controllers\Api\Hr\SetupController as HrSetupController;
+use App\Http\Controllers\Api\Hr\StaffController;
 use App\Http\Controllers\Api\Hr\TeacherController;
+use App\Http\Controllers\Api\Messaging\CampaignController;
 use App\Http\Controllers\Api\Messaging\ContactController;
 use App\Http\Controllers\Api\Messaging\SendController;
 use App\Http\Controllers\Api\Messaging\TemplateController;
+use App\Http\Controllers\Api\Payroll\PayrollAdjustmentController;
+use App\Http\Controllers\Api\Payroll\PayrollRunController;
+use App\Http\Controllers\Api\QuestionBank\QuestionController;
+use App\Http\Controllers\Api\QuestionBank\QuestionPaperController;
+use App\Http\Controllers\Api\Reporting\DocumentTemplateController;
 use App\Http\Controllers\Api\Reporting\ReportController;
 use App\Http\Controllers\Api\Routines\ClassRoutineController;
 use App\Http\Controllers\Api\Routines\PeriodController;
@@ -175,7 +187,12 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
             Route::match(['put', 'patch'], 'class-configs/{id}', [ClassConfigController::class, 'update'])->whereNumber('id');
             Route::delete('class-configs/{id}', [ClassConfigController::class, 'destroy'])->whereNumber('id');
 
-            // Uniform setup resources
+            // One feed merging holidays, exam dates and CMS events for a date range.
+            Route::get('calendar', [CalendarController::class, 'index']);
+
+            // Uniform setup resources. `reorder` is registered before the {id} routes; it can't
+            // collide with them anyway since those are constrained to numeric ids.
+            Route::match(['put', 'patch'], '{resource}/reorder', [SetupController::class, 'reorder'])->where('resource', $setupSlugs);
             Route::get('{resource}', [SetupController::class, 'index'])->where('resource', $setupSlugs);
             Route::post('{resource}', [SetupController::class, 'store'])->where('resource', $setupSlugs);
             Route::get('{resource}/{id}', [SetupController::class, 'show'])->where('resource', $setupSlugs)->whereNumber('id');
@@ -188,6 +205,9 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
             Route::get('/', [StudentController::class, 'index']);
             Route::post('/', [StudentController::class, 'store']);
             Route::post('bulk-register', [StudentController::class, 'bulkRegister'])->middleware('throttle:bulk-import');
+            // Year rollover. Preview first — it names who moves, who graduates and who is
+            // blocked, before anything is written.
+            Route::post('migrate/preview', [StudentController::class, 'migratePreview']);
             Route::post('migrate', [StudentController::class, 'migrate']);
             Route::get('{id}', [StudentController::class, 'show'])->whereNumber('id');
             Route::match(['put', 'patch'], '{id}', [StudentController::class, 'update'])->whereNumber('id');
@@ -208,6 +228,13 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
             Route::post('quotas', [QuotaController::class, 'store']);
             Route::match(['put', 'patch'], 'quotas/{id}', [QuotaController::class, 'update'])->whereNumber('id');
             Route::delete('quotas/{id}', [QuotaController::class, 'destroy'])->whereNumber('id');
+
+            // Entrance papers, applicant marks, and running the ranking.
+            Route::get('exam-papers', [SelectionController::class, 'papers']);
+            Route::post('exam-papers', [SelectionController::class, 'savePapers']);
+            Route::post('application-marks', [SelectionController::class, 'saveMarks']);
+            Route::post('years/{id}/select', [SelectionController::class, 'run'])->whereNumber('id');
+            Route::get('years/{id}/merit-list', [SelectionController::class, 'meritList'])->whereNumber('id');
 
             // Applications + pipeline actions.
             Route::get('applications/stats', [ApplicationController::class, 'stats']);
@@ -244,14 +271,32 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
                     ->whereNumber('assignmentId');
             });
 
-            // Teachers (dedicated endpoints for teachers only)
+            // Teachers and Staff are the two user-facing employee resources; both write the
+            // `employees` table and are separated by employee_type. The shared `employees`
+            // endpoints above stay put — routines, attendance and payroll all resolve people
+            // through them regardless of type.
             Route::prefix('teachers')->group(function () {
                 Route::get('/', [TeacherController::class, 'index']);
+                Route::post('/', [TeacherController::class, 'store']);
                 Route::get('available', [TeacherController::class, 'available']);
+                Route::get('import/sample', [TeacherController::class, 'importSample']);
+                Route::post('import', [TeacherController::class, 'import'])->middleware('throttle:bulk-import');
                 Route::get('subject/{subjectId}', [TeacherController::class, 'bySubject'])->whereNumber('subjectId');
                 Route::get('class/{classConfigId}', [TeacherController::class, 'byClassConfig'])->whereNumber('classConfigId');
                 Route::get('{id}', [TeacherController::class, 'show'])->whereNumber('id');
+                Route::match(['put', 'patch'], '{id}', [TeacherController::class, 'update'])->whereNumber('id');
+                Route::delete('{id}', [TeacherController::class, 'destroy'])->whereNumber('id');
                 Route::get('{id}/classes', [TeacherController::class, 'classes'])->whereNumber('id');
+            });
+
+            Route::prefix('staff')->group(function () {
+                Route::get('/', [StaffController::class, 'index']);
+                Route::post('/', [StaffController::class, 'store']);
+                Route::get('import/sample', [StaffController::class, 'importSample']);
+                Route::post('import', [StaffController::class, 'import'])->middleware('throttle:bulk-import');
+                Route::get('{id}', [StaffController::class, 'show'])->whereNumber('id');
+                Route::match(['put', 'patch'], '{id}', [StaffController::class, 'update'])->whereNumber('id');
+                Route::delete('{id}', [StaffController::class, 'destroy'])->whereNumber('id');
             });
         });
 
@@ -334,7 +379,18 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
             Route::get('mark-configs/options', [MarkConfigController::class, 'options']);
             Route::get('mark-configs', [MarkConfigController::class, 'index']);
             Route::post('mark-configs', [MarkConfigController::class, 'save']);
+            Route::post('mark-configs/bulk-update', [MarkConfigController::class, 'bulkUpdate']);
             Route::delete('mark-configs/{id}', [MarkConfigController::class, 'destroy'])->whereNumber('id');
+
+            // One-step exam setup: exam + components across many classes, with an optional
+            // exam fee and an optional attendance-derived component.
+            Route::post('exams/wizard/preview', [ExamWizardController::class, 'preview']);
+            Route::post('exams/wizard', [ExamWizardController::class, 'store']);
+            Route::post('attendance-marks/compute', [ExamWizardController::class, 'computeAttendance']);
+
+            // How earlier exams are weighted into a combined one (docs/10 open question #7).
+            Route::get('contribution', [ContributionController::class, 'index']);
+            Route::post('contribution', [ContributionController::class, 'save']);
 
             Route::get('fourth-subjects', [FourthSubjectController::class, 'index']);
             Route::post('fourth-subjects', [FourthSubjectController::class, 'save']);
@@ -414,6 +470,23 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
             Route::get('reports/{type}', [FeeReportController::class, 'show'])->where('type', 'daily-collection|dues-summary');
         });
 
+        // ---- Payroll module ----------------------------------------------------
+        // Salary runs post to the GL on approval (PostPayrollToLedger), the same way fee
+        // collection does — Payroll never touches Accounting internals directly.
+        Route::prefix('payroll')->middleware('permission:payroll.manage')->group(function () {
+            Route::get('runs', [PayrollRunController::class, 'index']);
+            Route::post('runs/generate', [PayrollRunController::class, 'generate']);
+            Route::get('runs/{id}', [PayrollRunController::class, 'show'])->whereNumber('id');
+            Route::post('runs/{id}/approve', [PayrollRunController::class, 'approve'])->whereNumber('id');
+            Route::post('runs/{id}/mark-paid', [PayrollRunController::class, 'markPaid'])->whereNumber('id');
+            Route::delete('runs/{id}', [PayrollRunController::class, 'destroy'])->whereNumber('id');
+
+            Route::get('adjustments', [PayrollAdjustmentController::class, 'index']);
+            Route::post('adjustments', [PayrollAdjustmentController::class, 'store']);
+            Route::match(['put', 'patch'], 'adjustments/{id}', [PayrollAdjustmentController::class, 'update'])->whereNumber('id');
+            Route::delete('adjustments/{id}', [PayrollAdjustmentController::class, 'destroy'])->whereNumber('id');
+        });
+
         // ---- Accounting module -------------------------------------------------
         Route::prefix('accounting')->middleware('permission:accounting.manage')->group(function () {
             Route::get('ledgers', [LedgerAccountController::class, 'index']);
@@ -426,6 +499,30 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
             Route::get('vouchers/{id}', [VoucherController::class, 'show'])->whereNumber('id');
 
             Route::get('reports/{type}', [AccountingReportController::class, 'show'])->where('type', 'trial-balance|income-statement');
+
+            // Simplified day-to-day money in/out. These write ordinary vouchers — the ledger
+            // sees no difference; only the data-entry surface is lighter.
+            Route::get('{kind}', [CashbookController::class, 'index'])->where('kind', 'expense|fund');
+            Route::post('{kind}', [CashbookController::class, 'store'])->where('kind', 'expense|fund');
+            Route::delete('{kind}/{id}', [CashbookController::class, 'destroy'])->where('kind', 'expense|fund')->whereNumber('id');
+            Route::post('{kind}/{id}/restore', [CashbookController::class, 'restore'])->where('kind', 'expense|fund')->whereNumber('id');
+        });
+
+        // ---- Question bank module -----------------------------------------------
+        Route::prefix('question-bank')->middleware('permission:questions.manage')->group(function () {
+            Route::get('questions', [QuestionController::class, 'index']);
+            Route::post('questions', [QuestionController::class, 'store']);
+            Route::get('questions/{id}', [QuestionController::class, 'show'])->whereNumber('id');
+            Route::match(['put', 'patch'], 'questions/{id}', [QuestionController::class, 'update'])->whereNumber('id');
+            Route::delete('questions/{id}', [QuestionController::class, 'destroy'])->whereNumber('id');
+
+            Route::get('papers', [QuestionPaperController::class, 'index']);
+            Route::post('papers', [QuestionPaperController::class, 'store']);
+            Route::get('papers/{id}', [QuestionPaperController::class, 'show'])->whereNumber('id');
+            Route::match(['put', 'patch'], 'papers/{id}', [QuestionPaperController::class, 'update'])->whereNumber('id');
+            Route::delete('papers/{id}', [QuestionPaperController::class, 'destroy'])->whereNumber('id');
+            Route::post('papers/{id}/items', [QuestionPaperController::class, 'setItems'])->whereNumber('id');
+            Route::post('papers/{id}/auto-fill', [QuestionPaperController::class, 'autoFill'])->whereNumber('id');
         });
 
         // ---- Messaging module ---------------------------------------------------
@@ -445,6 +542,14 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
             Route::get('batches/{id}', [SendController::class, 'show'])->whereNumber('id');
             Route::get('balance', [SendController::class, 'balance']);
             Route::post('balance/topup', [SendController::class, 'topup'])->middleware('throttle:sms');
+
+            // Bulk marketing sends, governed separately from transactional SMS.
+            Route::get('campaigns', [CampaignController::class, 'index']);
+            Route::post('campaigns', [CampaignController::class, 'store']);
+            Route::match(['put', 'patch'], 'campaigns/{id}', [CampaignController::class, 'update'])->whereNumber('id');
+            Route::delete('campaigns/{id}', [CampaignController::class, 'destroy'])->whereNumber('id');
+            Route::get('campaigns/{id}/estimate', [CampaignController::class, 'estimate'])->whereNumber('id');
+            Route::post('campaigns/{id}/send', [CampaignController::class, 'send'])->whereNumber('id')->middleware('throttle:sms');
         });
 
         // ---- Credentials module ---------------------------------------------------
@@ -605,6 +710,10 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
         // Generic entry point behind a slug whitelist (ReportRegistry), same pattern as the
         // module SetupControllers — add a new report to the registry, not a new route/controller.
         Route::prefix('reports')->middleware(['permission:reports.view', 'throttle:reports'])->group(function () {
+            // Print Settings: which shipped design this branch prints per document type.
+            Route::get('print-settings', [DocumentTemplateController::class, 'index']);
+            Route::match(['put', 'patch'], 'print-settings', [DocumentTemplateController::class, 'update']);
+
             Route::get('{report}/pdf', [ReportController::class, 'pdf'])->where('report', ReportRegistry::keys());
             Route::get('{report}/excel', [ReportController::class, 'excel'])->where('report', ReportRegistry::keys());
             Route::get('artifacts/{id}', [ReportController::class, 'artifactStatus'])->whereNumber('id');

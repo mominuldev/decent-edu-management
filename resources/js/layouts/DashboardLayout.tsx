@@ -4,7 +4,7 @@ import {
     LayoutDashboard, UserPlus, GraduationCap, BookOpen, Users, CalendarCheck,
     CalendarClock, ClipboardList, Trophy, Wallet, Landmark, MessageSquare,
     IdCard, Globe, ShieldCheck, Settings, Search, Bell, Menu, X, Sun, Moon,
-    ChevronDown, LogOut, History,
+    ChevronDown, LogOut, History, Briefcase, Banknote, FileQuestion,
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useTheme } from '@/app/theme';
@@ -27,7 +27,9 @@ const nav: Group[] = [
     {
         heading: 'People',
         items: [
-            { to: '/hr', label: 'HR & Staff', icon: Users },
+            { to: '/hr/teachers', label: 'Teachers', icon: GraduationCap },
+            { to: '/hr/staff', label: 'Staff', icon: Users },
+            { to: '/hr', label: 'HR Setup', icon: Briefcase },
             { to: '/attendance', label: 'Attendance', icon: CalendarCheck },
         ],
     },
@@ -37,12 +39,14 @@ const nav: Group[] = [
             { to: '/routines', label: 'Routines', icon: CalendarClock },
             { to: '/exams', label: 'Examinations', icon: ClipboardList },
             { to: '/results', label: 'Results', icon: Trophy },
+            { to: '/questions', label: 'Question Bank', icon: FileQuestion },
         ],
     },
     {
         heading: 'Finance',
         items: [
             { to: '/fees', label: 'Fees', icon: Wallet },
+            { to: '/payroll', label: 'Payroll', icon: Banknote },
             { to: '/accounting', label: 'Accounting', icon: Landmark },
         ],
     },

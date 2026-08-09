@@ -1,0 +1,879 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>*{box-sizing:border-box}html,body{margin:0;padding:0}</style>
+</head>
+<body>
+<title>Acadion vs. DecentEdu — Feature Comparison</title>
+<style>
+  :root {
+    --bg: #e9ecf3;
+    --surface: #f9fafd;
+    --surface-2: #f1f3f9;
+    --ink: #12162a;
+    --muted: #565d7d;
+    --faint: #7d84a3;
+    --line: #d0d6e6;
+    --line-soft: #e0e5f0;
+    --accent: #2c3ba4;
+    --accent-soft: #dee2f8;
+    --ok: #0d6f63;
+    --ok-soft: #d5ece7;
+    --gap: #9a5405;
+    --gap-soft: #f6e6ce;
+    --crit: #9e1f3d;
+    --crit-soft: #f7dde3;
+    --shadow: 0 1px 2px rgba(18, 22, 42, .05), 0 8px 24px -16px rgba(18, 22, 42, .3);
+
+    --display: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, "Source Serif 4", Georgia, serif;
+    --body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0b0e17;
+      --surface: #131826;
+      --surface-2: #1a2032;
+      --ink: #e4e8f4;
+      --muted: #949cbb;
+      --faint: #6e769a;
+      --line: #262e45;
+      --line-soft: #1e2537;
+      --accent: #93a0fb;
+      --accent-soft: #1b2242;
+      --ok: #4ed3bf;
+      --ok-soft: #10312e;
+      --gap: #e0a34a;
+      --gap-soft: #34260f;
+      --crit: #f2748f;
+      --crit-soft: #391521;
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 30px -18px rgba(0,0,0,.9);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0b0e17;
+    --surface: #131826;
+    --surface-2: #1a2032;
+    --ink: #e4e8f4;
+    --muted: #949cbb;
+    --faint: #6e769a;
+    --line: #262e45;
+    --line-soft: #1e2537;
+    --accent: #93a0fb;
+    --accent-soft: #1b2242;
+    --ok: #4ed3bf;
+    --ok-soft: #10312e;
+    --gap: #e0a34a;
+    --gap-soft: #34260f;
+    --crit: #f2748f;
+    --crit-soft: #391521;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 30px -18px rgba(0,0,0,.9);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px 96px; }
+
+  /* ---------- masthead ---------- */
+  .masthead { padding: 56px 0 32px; border-bottom: 2px solid var(--ink); }
+  .eyebrow {
+    font-family: var(--mono); font-size: 11px; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--accent); margin: 0 0 14px;
+  }
+  h1 {
+    font-family: var(--display); font-weight: 600; font-size: clamp(2rem, 5vw, 3.1rem);
+    line-height: 1.08; letter-spacing: -.02em; margin: 0 0 16px; text-wrap: balance;
+  }
+  .standfirst {
+    font-size: 1.06rem; color: var(--muted); max-width: 64ch; margin: 0;
+  }
+  .byline {
+    margin-top: 22px; font-family: var(--mono); font-size: 11.5px;
+    color: var(--faint); letter-spacing: .04em;
+  }
+
+  /* ---------- generic section ---------- */
+  section { margin-top: 60px; }
+  h2 {
+    font-family: var(--display); font-weight: 600; font-size: 1.6rem;
+    letter-spacing: -.015em; margin: 0 0 6px; text-wrap: balance;
+  }
+  .sub { color: var(--muted); margin: 0 0 26px; max-width: 70ch; font-size: .95rem; }
+  h3 {
+    font-family: var(--body); font-size: .78rem; font-weight: 700;
+    letter-spacing: .12em; text-transform: uppercase; color: var(--faint);
+    margin: 34px 0 14px; padding-bottom: 8px; border-bottom: 1px solid var(--line-soft);
+  }
+
+  /* ---------- product plates ---------- */
+  .plates { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin-top: 34px; }
+  .plate {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 3px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .plate.mine { border-top: 3px solid var(--accent); }
+  .plate.theirs { border-top: 3px solid var(--gap); }
+  .plate-name { font-family: var(--display); font-size: 1.35rem; font-weight: 600; margin: 0 0 2px; }
+  .plate-role { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); margin: 0 0 16px; }
+  .plate dl { display: grid; grid-template-columns: 88px 1fr; gap: 7px 14px; margin: 0; font-size: .875rem; }
+  .plate dt { color: var(--faint); font-family: var(--mono); font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; padding-top: 3px; }
+  .plate dd { margin: 0; color: var(--ink); }
+
+  /* ---------- scoreboard ---------- */
+  .score { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-top: 26px; }
+  .tile {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 3px;
+    padding: 18px 18px 16px; position: relative; overflow: hidden;
+  }
+  .tile::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--line); }
+  .tile.t-ok::before { background: var(--ok); }
+  .tile.t-gap::before { background: var(--gap); }
+  .tile.t-crit::before { background: var(--crit); }
+  .tile.t-neutral::before { background: var(--accent); }
+  .tile .n {
+    font-family: var(--display); font-size: 2.4rem; line-height: 1; font-weight: 600;
+    font-variant-numeric: tabular-nums; display: block; margin-bottom: 8px;
+  }
+  .tile.t-ok .n { color: var(--ok); }
+  .tile.t-gap .n { color: var(--gap); }
+  .tile.t-crit .n { color: var(--crit); }
+  .tile.t-neutral .n { color: var(--accent); }
+  .tile .l { font-size: .82rem; color: var(--muted); line-height: 1.4; }
+
+  /* ---------- verdict chips ---------- */
+  .chip {
+    display: inline-block; font-family: var(--mono); font-size: 10px; font-weight: 600;
+    letter-spacing: .08em; text-transform: uppercase; padding: 3px 8px;
+    border-radius: 2px; white-space: nowrap; border: 1px solid transparent;
+  }
+  .c-ahead { background: var(--ok-soft); color: var(--ok); border-color: color-mix(in srgb, var(--ok) 30%, transparent); }
+  .c-parity { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 28%, transparent); }
+  .c-partial { background: var(--gap-soft); color: var(--gap); border-color: color-mix(in srgb, var(--gap) 32%, transparent); }
+  .c-behind { background: var(--crit-soft); color: var(--crit); border-color: color-mix(in srgb, var(--crit) 32%, transparent); }
+
+  /* ---------- matrix ---------- */
+  .scroller { overflow-x: auto; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); box-shadow: var(--shadow); }
+  table { border-collapse: collapse; width: 100%; min-width: 860px; font-size: .875rem; }
+  thead th {
+    text-align: left; font-family: var(--mono); font-size: 10px; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--faint); font-weight: 600;
+    padding: 12px 16px; background: var(--surface-2); border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; z-index: 1;
+  }
+  tbody td { padding: 13px 16px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr.group td {
+    background: var(--surface-2); font-family: var(--mono); font-size: 10.5px;
+    letter-spacing: .12em; text-transform: uppercase; color: var(--accent);
+    font-weight: 600; padding: 9px 16px; border-bottom: 1px solid var(--line);
+  }
+  td.cap { font-weight: 600; width: 21%; }
+  td.them, td.us { color: var(--muted); width: 30%; }
+  td.verdict { width: 130px; }
+
+  /* ---------- gap cards ---------- */
+  .gaps { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; }
+  .gapcard {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 3px;
+    padding: 18px 20px; border-left: 3px solid var(--line);
+  }
+  .gapcard.p1 { border-left-color: var(--crit); }
+  .gapcard.p2 { border-left-color: var(--gap); }
+  .gapcard.p3 { border-left-color: var(--accent); }
+  .gaphead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 7px; }
+  .gapcard h4 { margin: 0; font-size: 1rem; font-weight: 650; letter-spacing: -.005em; }
+  .rank { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; color: var(--faint); white-space: nowrap; }
+  .gapcard p { margin: 0 0 10px; font-size: .875rem; color: var(--muted); }
+  .where {
+    font-family: var(--mono); font-size: 11px; color: var(--faint);
+    padding-top: 9px; border-top: 1px dashed var(--line);
+  }
+  .where b { color: var(--accent); font-weight: 600; }
+
+  /* ---------- ahead list ---------- */
+  .ahead { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px 26px; margin: 0; padding: 0; list-style: none; }
+  .ahead li { display: flex; gap: 10px; font-size: .9rem; padding: 7px 0; border-bottom: 1px solid var(--line-soft); }
+  .ahead li::before { content: "▸"; color: var(--ok); flex: none; font-size: .8rem; line-height: 1.7; }
+  .ahead b { font-weight: 650; }
+  .ahead span { color: var(--muted); }
+
+  /* ---------- sequence ---------- */
+  .seq { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+  .seq li {
+    counter-increment: step; display: grid; grid-template-columns: 40px 1fr;
+    gap: 18px; padding: 16px 0; border-bottom: 1px solid var(--line-soft);
+  }
+  .seq li::before {
+    content: counter(step, decimal-leading-zero);
+    font-family: var(--mono); font-size: 12px; color: var(--accent);
+    padding-top: 3px; font-variant-numeric: tabular-nums;
+  }
+  .seq h4 { margin: 0 0 3px; font-size: .98rem; font-weight: 650; }
+  .seq p { margin: 0; font-size: .875rem; color: var(--muted); }
+  .seq .tag { font-family: var(--mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); margin-left: 8px; }
+
+  /* ---------- method ---------- */
+  .method {
+    background: var(--surface-2); border: 1px solid var(--line); border-radius: 3px;
+    padding: 22px 24px; font-size: .875rem; color: var(--muted);
+  }
+  .method p { margin: 0 0 10px; }
+  .method p:last-child { margin-bottom: 0; }
+  .method code, .method b { font-family: var(--mono); font-size: .82rem; color: var(--ink); }
+  .method b { font-weight: 600; }
+
+  a { color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  @media (max-width: 640px) {
+    .wrap { padding: 0 16px 64px; }
+    .masthead { padding-top: 36px; }
+    .plate dl { grid-template-columns: 1fr; gap: 2px 0; }
+    .plate dd { margin-bottom: 8px; }
+  }
+</style>
+
+<div class="wrap">
+
+  <header class="masthead">
+    <p class="eyebrow">Competitive teardown · 09 Aug 2026</p>
+    <h1>Acadion vs. DecentEdu</h1>
+    <p class="standfirst">
+      A screen-by-screen walkthrough of <b>portal.acadion.xyz</b> against the current DecentEdu build,
+      with every gap ranked by whether it blocks ERP delivery now or SaaS delivery later.
+    </p>
+    <p class="byline">31 screens crawled · 26 create/edit flows opened · live data seeded to unlock the exam &amp; fee workflows</p>
+  </header>
+
+  <section>
+    <h2>The two products are not the same shape</h2>
+    <p class="sub">
+      Acadion is a self-serve SaaS selling one institution per account with plan-gated features.
+      DecentEdu is a multi-branch ERP with row-level tenancy. Most of the scoring below only makes
+      sense once that difference is on the table.
+    </p>
+
+    <div class="plates">
+      <div class="plate theirs">
+        <p class="plate-name">Acadion</p>
+        <p class="plate-role">v0.0.9 · the competitor</p>
+        <dl>
+          <dt>Stack</dt><dd>Next.js SPA, Radix/shadcn UI, GTM + Clarity analytics</dd>
+          <dt>Tenancy</dt><dd>One institution per account — no branch concept</dd>
+          <dt>Sign-in</dt><dd>Mobile number → password (2 steps), Turnstile challenge</dd>
+          <dt>Access</dt><dd>One "Admin access" on/off toggle per staff member</dd>
+          <dt>Model</dt><dd>Free / Basic ৳1,000 / Medium ৳1,500 / Pro ৳2,500 per month</dd>
+          <dt>Reach</dt><dd>Web + Android app live, iOS listed in the plan matrix</dd>
+        </dl>
+      </div>
+      <div class="plate mine">
+        <p class="plate-name">DecentEdu</p>
+        <p class="plate-role">Phases 1–12 shipped · your build</p>
+        <dl>
+          <dt>Stack</dt><dd>Laravel 13 API + React 19 SPA, Tailwind v4, MySQL</dd>
+          <dt>Tenancy</dt><dd>Multi-branch, row-level <code>branch_id</code> scope + switcher</dd>
+          <dt>Sign-in</dt><dd>Email + password, Sanctum cookie session, session revoke</dd>
+          <dt>Access</dt><dd>Spatie teams — per-branch roles and granular permissions</dd>
+          <dt>Model</dt><dd>Single-operator ERP today, SaaS planned</dd>
+          <dt>Reach</dt><dd>Web only</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Where you stand</h2>
+    <p class="sub">Across the 45 capability areas compared below.</p>
+    <div class="score">
+      <div class="tile t-ok">
+        <span class="n">15</span>
+        <span class="l">areas where DecentEdu is <b>clearly ahead</b></span>
+      </div>
+      <div class="tile t-neutral">
+        <span class="n">6</span>
+        <span class="l">areas at <b>rough parity</b></span>
+      </div>
+      <div class="tile t-gap">
+        <span class="n">13</span>
+        <span class="l">areas where you're <b>partially covered</b></span>
+      </div>
+      <div class="tile t-crit">
+        <span class="n">11</span>
+        <span class="l">features Acadion has that you have <b>nothing for</b></span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Capability matrix</h2>
+    <p class="sub">
+      Every row was verified by opening the actual screen in Acadion and checking the corresponding
+      route, controller or migration in your repo. "Not observed" means it did not appear anywhere in
+      31 crawled screens — not that it definitively does not exist.
+    </p>
+
+    <div class="scroller">
+      <table>
+        <thead>
+          <tr><th>Capability</th><th>Acadion</th><th>DecentEdu</th><th>Verdict</th></tr>
+        </thead>
+        <tbody>
+
+          <tr class="group"><td colspan="4">Foundation</td></tr>
+          <tr>
+            <td class="cap">Multi-branch tenancy</td>
+            <td class="them">One institution per account. No branch switcher anywhere.</td>
+            <td class="us">Row-level <code>branch_id</code> global scope, branch switcher, cross-branch reporting opt-out.</td>
+            <td class="verdict"><span class="chip c-ahead">Ahead</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Access control</td>
+            <td class="them">A single "Admin access" checkbox per staff — full control or nothing.</td>
+            <td class="us">Spatie teams: per-branch roles, granular permissions, roles panel.</td>
+            <td class="verdict"><span class="chip c-ahead">Ahead</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Audit trail</td>
+            <td class="them">Not observed.</td>
+            <td class="us"><code>audit_logs</code> table, Audit Log screen, <code>audit.view</code> permission.</td>
+            <td class="verdict"><span class="chip c-ahead">Ahead</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Identity &amp; sign-in</td>
+            <td class="them">Phone number first, password second. Staff onboarded with an SMS OTP they must verify.</td>
+            <td class="us">Email + password, forgot/reset, active-session list with revoke, forced reset.</td>
+            <td class="verdict"><span class="chip c-partial">Partial</span></td>
+          </tr>
+
+          <tr class="group"><td colspan="4">Academic structure</td></tr>
+          <tr>
+            <td class="cap">Class model</td>
+            <td class="them">Grade × Department × Section. Departments are General / Science / Humanities / Business Studies.</td>
+            <td class="us">Class × Shift × Section, plus Group and Category dimensions.</td>
+            <td class="verdict"><span class="chip c-ahead">Ahead</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Grade ladder &amp; promotion</td>
+            <td class="them">Draggable ordered ladder; last grade graduates. Per-grade 4-step Promote wizard: Scope → Exams → Review → Confirm.</td>
+            <td class="us"><code>POST students/migrate</code> endpoint. No guided wizard, no ordered ladder UI.</td>
+            <td class="verdict"><span class="chip c-partial">Partial</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Subjects</td>
+            <td class="them">Name, code, <b>Bangla name</b>, type (Core / Optional / Practical / Theory), department, total marks. 26 NCTB subjects pre-seeded.</td>
+            <td class="us">Subjects setup resource behind the generic SetupController.</td>
+            <td class="verdict"><span class="chip c-partial">Partial</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Academic calendar</td>
+            <td class="them">Month grid, Event / Holiday types, configurable weekend day, Bangladesh national holidays pre-seeded, date ranges.</td>
+            <td class="us">CMS events and attendance holidays exist, but no unified calendar screen or weekend config.</td>
+            <td class="verdict"><span class="chip c-partial">Partial</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Question bank</td>
+            <td class="them">Paid entitlement: reusable library by subject/class/type, assemble papers, print exam-ready papers.</td>
+            <td class="us">Nothing.</td>
+            <td class="verdict"><span class="chip c-behind">Missing</span></td>
+          </tr>
+
+          <tr class="group"><td colspan="4">People</td></tr>
+          <tr>
+            <td class="cap">Students</td>
+            <td class="them">Auto student ID (<code>26-100-1</code>), photo, division/district, multiple guardians with NID + relation, attachments to 10 MB.</td>
+            <td class="us">Student form page, documents, guardians, bulk register, printable list.</td>
+            <td class="verdict"><span class="chip c-parity">Parity</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Teachers &amp; staff</td>
+            <td class="them">OTP-verified onboarding, <b>CSV/XLSX import</b> with sample download (500 rows), Print ID cards, department-head flag, monthly salary on the profile.</td>
+            <td class="us">Employees + teachers, designations, HR sections, subject assignment. No import, no salary field.</td>
+            <td class="verdict"><span class="chip c-partial">Partial</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Admissions</td>
+            <td class="them">Circular wizard: seats + application fee → selection method (Examination / Lottery / FCFS) → entrance subjects with % weights summing to 100 → quota config.</td>
+            <td class="us">Admission years, quotas, applications with stats, status pipeline, convert-to-student.</td>
+            <td class="verdict"><span class="chip c-partial">Partial</span></td>
+          </tr>
+
+          <tr class="group"><td colspan="4">Attendance</td></tr>
+          <tr>
+            <td class="cap">Daily marking</td>
+            <td class="them">Student and staff tabs, per class/section/date, Present / Absent / Late / Excused / Unmarked, per-student remarks, stats modal.</td>
+            <td class="us">Student and employee take + report screens, same status model.</td>
+            <td class="verdict"><span class="chip c-parity">Parity</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Device integration</td>
+            <td class="them">"Auto attendance using RFID card" is listed on every plan — and set to <b>No</b> on all four. Not shipped.</td>
+            <td class="us">Devices, device maps, time configs, punch ingestion and processing endpoints.</td>
+            <td class="verdict"><span class="chip c-ahead">Ahead</span></td>
+          </tr>
+
+          <tr class="group"><td colspan="4">Examinations &amp; results</td></tr>
+          <tr>
+            <td class="cap">Exam setup</td>
+            <td class="them">3-step wizard — name/dates/grading policy → multi-class scope with select-all → review. Auto-creates a component per subject per grade.</td>
+            <td class="us">Exams, exam config, mark config as separate setup panels. No wizard, no auto-generation.</td>
+            <td class="verdict"><span class="chip c-partial">Partial</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Marks entry</td>
+            <td class="them">Per-component grid, Enter jumps to the next student, Absent checkbox, live pass/fail/absent counters above the grid.</td>
+            <td class="us">Marks grid + batch save endpoint.</td>
+            <td class="verdict"><span class="chip c-partial">Partial</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Term weighting</td>
+            <td class="them">"Contribution" — pool earlier exams into weighted groups; whatever the groups don't take stays with this exam's own papers.</td>
+            <td class="us"><code>results/final-process</code> exists, but combination weighting is not exposed as a configurable model.</td>
+            <td class="verdict"><span class="chip c-partial">Partial</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Attendance folded into marks</td>
+            <td class="them">Optional "attendance mark head" adds one auto-computed mark per class, derived from each student's attendance over a chosen period.</td>
+            <td class="us">Nothing. Attendance and marks never meet.</td>
+            <td class="verdict"><span class="chip c-behind">Missing</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Exam fee automation</td>
+            <td class="them">Creating an exam can charge an amount + due date to every active student in scope, in one step.</td>
+            <td class="us">Fees are configured entirely separately from exams.</td>
+            <td class="verdict"><span class="chip c-behind">Missing</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Bulk component edit</td>
+            <td class="them">Rename a component across the whole exam, or add one to many subjects at once. Published grades and clashes are skipped and reported.</td>
+            <td class="us">Nothing equivalent.</td>
+            <td class="verdict"><span class="chip c-behind">Missing</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Grading scales</td>
+            <td class="them">NCTB and GPA presets, plus custom policies. Selectable per exam.</td>
+            <td class="us">Per-class grade scales, short codes, mark config.</td>
+            <td class="verdict"><span class="chip c-parity">Parity</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Fourth subject</td>
+            <td class="them">Not observed.</td>
+            <td class="us">Dedicated <code>FourthSubjectController</code> and config panel.</td>
+            <td class="verdict"><span class="chip c-ahead">Ahead</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Result reports</td>
+            <td class="them">Result preview per grade, printable transcript.</td>
+            <td class="us">Marksheet, tabulation sheet, merit list (sequential + non-sequential), fail list, all queued to PDF/Excel.</td>
+            <td class="verdict"><span class="chip c-ahead">Ahead</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Seat plan</td>
+            <td class="them">Generator: pick two or more grades, define rooms as rows × columns, alternating grades per column. Produces room charts and desk slips.</td>
+            <td class="us"><code>POST admit/seat-plan</code> endpoint and report exist.</td>
+            <td class="verdict"><span class="chip c-parity">Parity</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Print design variants</td>
+            <td class="them">Print Settings picks a numbered design for transcript, admit card, exam routine and seat plan independently.</td>
+            <td class="us">ID card templates only — same idea, applied to one document type.</td>
+            <td class="verdict"><span class="chip c-partial">Partial</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Public result lookup</td>
+            <td class="them">Available only through the paid website entitlement.</td>
+            <td class="us">Unauthenticated, rate-limited result search + PDF marksheet download.</td>
+            <td class="verdict"><span class="chip c-ahead">Ahead</span></td>
+          </tr>
+
+          <tr class="group"><td colspan="4">Finance</td></tr>
+          <tr>
+            <td class="cap">Fee plans</td>
+            <td class="them">Plan = name + class + cadence (Monthly / One-Time / <b>Attendance</b>) + items by category (Tuition, Admission, Exam, Misc, Fine). "Generate" bills everything unbilled.</td>
+            <td class="us">Heads, sub-heads, fee config per class-config × sub-head × year, assess, due date + fine config, waivers.</td>
+            <td class="verdict"><span class="chip c-parity">Parity</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Collection</td>
+            <td class="them">Fee list by class/section/status, one-click SMS to defaulters.</td>
+            <td class="us">Dues lookup, collections, receipts, daily-collection and dues-summary reports.</td>
+            <td class="verdict"><span class="chip c-parity">Parity</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Payroll</td>
+            <td class="them">Monthly salary runs plus an Adjustments ledger, generated per staff, de-duplicated per month.</td>
+            <td class="us">Nothing — employees have no salary anywhere in the schema.</td>
+            <td class="verdict"><span class="chip c-behind">Missing</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Expenses &amp; funds</td>
+            <td class="them">Purpose-built screens: purpose/amount/date/method (Cash or Bank)/notes, soft-delete with "show removed", contributor field on funds.</td>
+            <td class="us">Accounting vouchers cover the same data with a heavier, more general UI.</td>
+            <td class="verdict"><span class="chip c-partial">Partial</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Double-entry accounting</td>
+            <td class="them">None. No chart of accounts, no trial balance.</td>
+            <td class="us">Ledger accounts, vouchers, trial balance, income statement, auto-posting from fee collection.</td>
+            <td class="verdict"><span class="chip c-ahead">Ahead</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Reporting</td>
+            <td class="them">One reports screen: date range → View → Export CSV / Export PDF.</td>
+            <td class="us">12-report registry, queued artifacts, PDF and Excel, throttled, downloadable.</td>
+            <td class="verdict"><span class="chip c-ahead">Ahead</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Online payment</td>
+            <td class="them">Plan entitlement, toggled on in institution settings.</td>
+            <td class="us">Nothing — parked as Future in your roadmap.</td>
+            <td class="verdict"><span class="chip c-behind">Missing</span></td>
+          </tr>
+
+          <tr class="group"><td colspan="4">Communication</td></tr>
+          <tr>
+            <td class="cap">Transactional SMS</td>
+            <td class="them">Paid plans only. Name / roll / class variables, credits per billing period, add-on packs.</td>
+            <td class="us">Templates, contacts, send, batches, balance, top-up — all built and throttled.</td>
+            <td class="verdict"><span class="chip c-ahead">Ahead</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Marketing campaigns</td>
+            <td class="them">Separate product surface: bulk SMS to all contacts or targeted by tag.</td>
+            <td class="us">Nothing — messaging is transactional only.</td>
+            <td class="verdict"><span class="chip c-behind">Missing</span></td>
+          </tr>
+          <tr>
+            <td class="cap">AI assistant</td>
+            <td class="them">"Acadion AI" add-on: institution Q&amp;A, drafting notices and class materials, guided workflow help.</td>
+            <td class="us">Nothing.</td>
+            <td class="verdict"><span class="chip c-behind">Missing</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Notices</td>
+            <td class="them">Title, body, priority, publish date, attachment to 10 MB, pinned, published-by.</td>
+            <td class="us">CMS notices with slugs, SEO fields, trash/restore, public API.</td>
+            <td class="verdict"><span class="chip c-ahead">Ahead</span></td>
+          </tr>
+
+          <tr class="group"><td colspan="4">Content &amp; documents</td></tr>
+          <tr>
+            <td class="cap">Public website</td>
+            <td class="them">Paid: pick a template, set logo/colors/sections, connect and verify a custom domain, publish notices/results/admissions.</td>
+            <td class="us">Full CMS — pages, posts, taxonomies, menus, redirects, media folders, SEO, block editor, color schemes, public site API. No template picker or domain flow.</td>
+            <td class="verdict"><span class="chip c-ahead">Ahead</span></td>
+          </tr>
+          <tr>
+            <td class="cap">File storage</td>
+            <td class="them">File Drive: folders, uploads, per-plan quota shown in the UI (512 MB free → 10 GB Pro).</td>
+            <td class="us">CMS media library with folders — but scoped to content, no general drive, no quota.</td>
+            <td class="verdict"><span class="chip c-partial">Partial</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Student credentials</td>
+            <td class="them">ID cards only.</td>
+            <td class="us">Transfer certificates, testimonials, certificates, ID card templates, ID card generation.</td>
+            <td class="verdict"><span class="chip c-ahead">Ahead</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Class routines</td>
+            <td class="them">Not observed — only exam routines.</td>
+            <td class="us">Periods, class routine, teacher routine, printable routine page.</td>
+            <td class="verdict"><span class="chip c-ahead">Ahead</span></td>
+          </tr>
+
+          <tr class="group"><td colspan="4">Platform &amp; commercial</td></tr>
+          <tr>
+            <td class="cap">Mobile apps</td>
+            <td class="them">Android live and promoted on the dashboard; iOS listed on every paid plan.</td>
+            <td class="us">Web only.</td>
+            <td class="verdict"><span class="chip c-behind">Missing</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Student / guardian portal</td>
+            <td class="them">Plan entitlement — "No" on Free, "Yes" on all paid tiers.</td>
+            <td class="us">Public result search only. No portal login.</td>
+            <td class="verdict"><span class="chip c-behind">Missing</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Subscription &amp; billing</td>
+            <td class="them">Overview / Plans / Invoices tabs, renewal countdown, SMS credit balance, add-ons, plan switching, free-tier data-retention policy.</td>
+            <td class="us">Nothing. Single-operator model today.</td>
+            <td class="verdict"><span class="chip c-behind">Missing</span></td>
+          </tr>
+          <tr>
+            <td class="cap">Onboarding &amp; nudges</td>
+            <td class="them">Dashboard "Needs attention" queue (unmarked attendance, exams awaiting publish), Bangla tutorial videos, app-install card.</td>
+            <td class="us">Plain KPI dashboard.</td>
+            <td class="verdict"><span class="chip c-partial">Partial</span></td>
+          </tr>
+
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>What to build — ERP track</h2>
+    <p class="sub">
+      These close real functional gaps against Acadion and pay off whether or not you go SaaS.
+      Ranked by how much operational pain they remove per unit of work.
+    </p>
+
+    <h3>P1 — build next</h3>
+    <div class="gaps">
+      <div class="gapcard p1">
+        <div class="gaphead"><h4>Payroll</h4><span class="rank">P1</span></div>
+        <p>Monthly salary runs plus an adjustments ledger. Your <code>employees</code> table has no salary column at all, so staff cost is invisible to a system that already does double-entry accounting. This is the single largest missing module.</p>
+        <p class="where">Add to <b>app/Http/Controllers/Api/Hr/</b> + post to the existing ledger via a listener</p>
+      </div>
+      <div class="gapcard p1">
+        <div class="gaphead"><h4>Exam creation wizard</h4><span class="rank">P1</span></div>
+        <p>Acadion turns "define exam → pick classes → confirm" into eight auto-generated subject components. You expose exam, exam-config and mark-config as three separate panels the user must reconcile by hand. Same data, far more setup cost.</p>
+        <p class="where">Wraps existing <b>ExamConfigController</b> + <b>MarkConfigController</b></p>
+      </div>
+      <div class="gapcard p1">
+        <div class="gaphead"><h4>Marks-entry ergonomics</h4><span class="rank">P1</span></div>
+        <p>Enter-to-next-student, an Absent checkbox on the row, and live pass/fail/absent counters above the grid. This is the highest-volume, highest-error screen in the whole product and the cheapest win on this list.</p>
+        <p class="where"><b>features/examinations/MarksInputPanel.tsx</b></p>
+      </div>
+      <div class="gapcard p1">
+        <div class="gaphead"><h4>Guided promotion wizard</h4><span class="rank">P1</span></div>
+        <p>You have <code>POST students/migrate</code> but no UI around it. Acadion walks Scope → Exams → Review → Confirm, and treats the last grade in an ordered ladder as graduation. Year-rollover is a once-a-year, all-or-nothing operation — it needs a review step.</p>
+        <p class="where">New page over <b>StudentController::migrate</b></p>
+      </div>
+    </div>
+
+    <h3>P2 — high value, contained scope</h3>
+    <div class="gaps">
+      <div class="gapcard p2">
+        <div class="gaphead"><h4>Exam ↔ fee ↔ attendance automation</h4><span class="rank">P2</span></div>
+        <p>Two cross-module moves worth copying: charge an exam fee to every student in scope at exam creation, and fold an auto-computed attendance mark into an exam as a mark head. Your modules already hold all this data — nothing connects them.</p>
+        <p class="where">Events between <b>Examinations</b>, <b>Fees</b> and <b>Attendance</b></p>
+      </div>
+      <div class="gapcard p2">
+        <div class="gaphead"><h4>Teacher &amp; staff bulk import</h4><span class="rank">P2</span></div>
+        <p>CSV/XLSX upload with a downloadable sample, row cap and per-row error reporting. You already built exactly this for students — extend the same pattern to HR.</p>
+        <p class="where">Mirror <b>StudentController::bulkRegister</b></p>
+      </div>
+      <div class="gapcard p2">
+        <div class="gaphead"><h4>Print design picker</h4><span class="rank">P2</span></div>
+        <p>Let an institution choose among numbered designs for transcript, admit card, exam routine and seat plan. You've already solved this shape once with ID card templates; generalize it across the reporting subsystem.</p>
+        <p class="where">Generalize <b>IdCardTemplateController</b> → report templates</p>
+      </div>
+      <div class="gapcard p2">
+        <div class="gaphead"><h4>Unified academic calendar</h4><span class="rank">P2</span></div>
+        <p>A month view merging holidays, exams and events, with a configurable weekend day and Bangladesh national holidays pre-seeded. Right now holidays live in Attendance and events live in the CMS, and neither is visible from the other.</p>
+        <p class="where">Joins <b>HolidayController</b> + <b>Cms\EventController</b></p>
+      </div>
+      <div class="gapcard p2">
+        <div class="gaphead"><h4>Expenses &amp; funds screens</h4><span class="rank">P2</span></div>
+        <p>A thin, purpose-built layer over your voucher engine: purpose, amount, date, cash-or-bank, notes, soft delete. Accountants can drive vouchers; front-office staff recording a ৳400 stationery bill cannot.</p>
+        <p class="where">UI over <b>VoucherController</b></p>
+      </div>
+      <div class="gapcard p2">
+        <div class="gaphead"><h4>Dashboard action queue</h4><span class="rank">P2</span></div>
+        <p>Acadion's "Needs attention" panel names the exact unfinished task — "3 students unmarked", "2 exams need publishing" — and links straight to it. Your dashboard reports numbers but never tells anyone what to do about them.</p>
+        <p class="where"><b>DashboardController</b> + <b>features/dashboard</b></p>
+      </div>
+      <div class="gapcard p2">
+        <div class="gaphead"><h4>Bulk component edit</h4><span class="rank">P2</span></div>
+        <p>Rename a mark component, or add one, across every subject and grade in an exam at once — skipping published grades and reporting what it skipped. Without it, a mid-term structure change is hundreds of manual edits.</p>
+        <p class="where"><b>MarkConfigController</b> bulk action</p>
+      </div>
+      <div class="gapcard p2">
+        <div class="gaphead"><h4>Subject metadata</h4><span class="rank">P2</span></div>
+        <p>Add a Bangla name and a subject type (Core / Optional / Practical / Theory) to subjects. Small schema change, but Bangla names are what actually get printed on transcripts and routines.</p>
+        <p class="where">Migration on <b>subjects</b> + SetupController rules</p>
+      </div>
+      <div class="gapcard p2">
+        <div class="gaphead"><h4>Term weighting model</h4><span class="rank">P2</span></div>
+        <p>Acadion's "Contribution" is a clean answer to a question your roadmap still lists as open (K1 / Q7): pool earlier exams into weighted groups, and whatever the groups don't claim stays with this exam's own papers. Worth adopting outright.</p>
+        <p class="where">Model behind <b>results/final-process</b></p>
+      </div>
+      <div class="gapcard p2">
+        <div class="gaphead"><h4>File drive</h4><span class="rank">P2</span></div>
+        <p>A general institutional drive — folders, uploads, quota — separate from the CMS media library. Schools accumulate circulars, board correspondence and scanned records that are not website content.</p>
+        <p class="where">New category over the <b>Asset</b> model</p>
+      </div>
+    </div>
+
+    <h3>P3 — larger bets</h3>
+    <div class="gaps">
+      <div class="gapcard p3">
+        <div class="gaphead"><h4>Online payment</h4><span class="rank">P3</span></div>
+        <p>bKash / Nagad / SSLCommerz against the fee collection flow. Acadion sells this as a paid entitlement, which tells you institutions will pay for it. Your ledger auto-posting already gives you the accounting side for free.</p>
+        <p class="where">Roadmap doc 10, open question Q5</p>
+      </div>
+      <div class="gapcard p3">
+        <div class="gaphead"><h4>Guardian / student portal</h4><span class="rank">P3</span></div>
+        <p>Every Acadion paid tier includes it. Your guardian records, results, fee dues and attendance all exist already — what's missing is an authentication surface and a read-only API scope for non-staff users.</p>
+        <p class="where">Roadmap doc 10, open question Q4</p>
+      </div>
+      <div class="gapcard p3">
+        <div class="gaphead"><h4>Question bank</h4><span class="rank">P3</span></div>
+        <p>Reusable questions by subject, class and type; assemble a paper; print it. A genuinely separate module with no foothold in your codebase — worth doing only after the exam module's own gaps are closed.</p>
+        <p class="where">New module</p>
+      </div>
+      <div class="gapcard p3">
+        <div class="gaphead"><h4>Mobile app</h4><span class="rank">P3</span></div>
+        <p>Acadion ships Android and promotes it from the dashboard. Your API-first architecture makes this tractable, but it is a second product with its own release cycle — treat it as such.</p>
+        <p class="where">Consumes the existing v1 API</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>What to build — SaaS track</h2>
+    <p class="sub">
+      None of this matters while one operator runs every branch. All of it becomes mandatory the day
+      an institution can sign itself up. Sequence it as one phase, not as scattered features.
+    </p>
+    <div class="gaps">
+      <div class="gapcard p3">
+        <div class="gaphead"><h4>Plans &amp; entitlements</h4><span class="rank">SaaS</span></div>
+        <p>Acadion gates eleven things by plan: online payment, storage, website, RFID attendance, question bank, mobile app, advanced reports, student portal, max students, SMS credits, AI requests. Gating has to be a first-class concept, not scattered <code>if</code> checks — design it before you need it.</p>
+        <p class="where">New <b>Subscription</b> module + middleware</p>
+      </div>
+      <div class="gapcard p3">
+        <div class="gaphead"><h4>Metered credits</h4><span class="rank">SaaS</span></div>
+        <p>SMS credits per billing period with purchasable add-on packs. Your messaging module already tracks balance and top-up — the missing half is period reset, entitlement grants and invoice lines.</p>
+        <p class="where">Extends <b>Messaging\SendController</b> balance</p>
+      </div>
+      <div class="gapcard p3">
+        <div class="gaphead"><h4>Phone-first identity</h4><span class="rank">SaaS</span></div>
+        <p>Acadion signs in by mobile number in two steps and verifies new staff by SMS OTP. In Bangladesh a mobile number is the reliable identifier; email often isn't. Self-serve signup effectively requires this.</p>
+        <p class="where"><b>AuthController</b> + OTP channel</p>
+      </div>
+      <div class="gapcard p3">
+        <div class="gaphead"><h4>Invoices &amp; retention</h4><span class="rank">SaaS</span></div>
+        <p>Invoice history, renewal countdown, plan switching, and a stated data-retention policy for free accounts. Unglamorous, but it's the difference between a product and a deployment.</p>
+        <p class="where">New module</p>
+      </div>
+      <div class="gapcard p3">
+        <div class="gaphead"><h4>Marketing campaigns</h4><span class="rank">SaaS</span></div>
+        <p>Tag-targeted bulk SMS, kept separate from transactional messaging so credits, consent and throttling can be governed differently. Your contacts and batches tables already carry most of the shape.</p>
+        <p class="where">Extends <b>Messaging</b> module</p>
+      </div>
+      <div class="gapcard p3">
+        <div class="gaphead"><h4>In-product onboarding</h4><span class="rank">SaaS</span></div>
+        <p>Acadion embeds Bangla tutorial videos and an app-install card directly on the dashboard. Self-serve customers never get a training session — the product has to teach itself.</p>
+        <p class="where"><b>features/dashboard</b></p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Where you're already ahead — don't trade these away</h2>
+    <p class="sub">
+      Several of these are structurally hard to retrofit. If Acadion ever needs them, they'll be
+      rebuilding foundations; you already have them.
+    </p>
+    <ul class="ahead">
+      <li><b>Multi-branch tenancy.</b> <span>Row-level isolation and a branch switcher. Acadion has no branch concept at all.</span></li>
+      <li><b>Granular RBAC.</b> <span>Per-branch roles and permissions vs. one admin on/off toggle.</span></li>
+      <li><b>Audit logging.</b> <span>Not observed anywhere in Acadion.</span></li>
+      <li><b>Double-entry accounting.</b> <span>Chart of accounts, vouchers, trial balance, income statement, auto-posting.</span></li>
+      <li><b>Reporting subsystem.</b> <span>12 registered reports, queued artifacts, PDF and Excel.</span></li>
+      <li><b>Result depth.</b> <span>Tabulation, merit list with sequential and non-sequential modes, fail list, fourth subject.</span></li>
+      <li><b>Class &amp; teacher routines.</b> <span>Acadion only does exam routines.</span></li>
+      <li><b>Credentials.</b> <span>TC, testimonial, certificates — Acadion ships ID cards only.</span></li>
+      <li><b>Full CMS.</b> <span>Pages, posts, taxonomies, menus, redirects, SEO, block editor, trash and restore.</span></li>
+      <li><b>Biometric attendance.</b> <span>Device management and punch processing. Acadion lists RFID on every plan and delivers it on none.</span></li>
+      <li><b>Public result search.</b> <span>Free and rate-limited for you; behind the paid website tier for them.</span></li>
+      <li><b>Richer academic model.</b> <span>Shift, group and category dimensions on top of class and section.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Suggested order of work</h2>
+    <p class="sub">Each step is shippable on its own and unblocks the next.</p>
+    <ol class="seq">
+      <li>
+        <div>
+          <h4>Marks-entry ergonomics + dashboard action queue <span class="tag">days</span></h4>
+          <p>Smallest diffs, largest daily-use impact. Both touch screens you already ship.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h4>Payroll module <span class="tag">weeks</span></h4>
+          <p>The only entirely absent core-ERP module. Posts into the ledger you already have, closing the staff-cost hole in your financial reporting.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h4>Exam wizard, bulk component edit, term weighting <span class="tag">weeks</span></h4>
+          <p>Do the exam module's three gaps as one pass — they share the same config surface, and weighting resolves roadmap open question Q7.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h4>Promotion wizard + unified calendar <span class="tag">weeks</span></h4>
+          <p>The two once-a-year operations that currently have no safe UI.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h4>Bulk HR import, print design picker, expenses screens, subject metadata, file drive <span class="tag">weeks</span></h4>
+          <p>Each generalizes a pattern you've already built once. Low risk, batchable.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h4>Online payment + guardian portal <span class="tag">quarters</span></h4>
+          <p>The two features Acadion charges for that you have nothing against. Both are new external surfaces — plan security review time.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h4>SaaS phase — plans, entitlements, credits, phone identity, invoices <span class="tag">quarters</span></h4>
+          <p>Only when self-serve signup is a committed decision. Entitlement gating touches every module, so it wants to be designed once and applied uniformly.</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>How this was gathered</h2>
+    <div class="method">
+      <p>
+        Signed in to <b>portal.acadion.xyz</b> with the credentials you supplied and crawled the
+        authenticated app with Playwright: <b>31 unique screens</b> captured as rendered HTML plus
+        full-page screenshots, then <b>26 create/edit dialogs and wizards</b> opened one at a time to
+        record their fields, tabs and actions.
+      </p>
+      <p>
+        The account was empty, so — with your go-ahead — three students, one exam across two grades
+        and its mark components were created. That unlocked the marks-entry grid, the seat-plan
+        generator, the contribution model, the result preview and the dashboard's "needs attention"
+        behaviour, none of which render on an empty account.
+      </p>
+      <p>
+        The DecentEdu side was read from source, not assumed: <code>routes/api.php</code>,
+        <code>resources/js/app/router.tsx</code>, the feature folders under
+        <code>resources/js/features/</code>, <code>database/migrations/</code> and
+        <code>ReportRegistry</code>. "Missing" claims were checked by grepping the codebase, not
+        inferred from the docs.
+      </p>
+      <p>
+        Two caveats. Acadion's free tier hides SMS, marketing campaigns, AI, the question bank and the
+        website builder behind upgrade screens, so those are described from their own plan matrix and
+        marketing copy rather than from working software. And "not observed" throughout means it did
+        not appear in 31 screens — it is not proof of absence.
+      </p>
+    </div>
+  </section>
+
+</div>
+</body>
+</html>

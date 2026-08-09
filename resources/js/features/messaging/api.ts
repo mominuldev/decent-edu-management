@@ -103,3 +103,57 @@ export async function topupBalance(amount: number): Promise<number> {
     const { data } = await api.post(`${base}/balance/topup`, { amount });
     return Number(data.data.balance);
 }
+
+// ---- Marketing campaigns (Phase 6) ---------------------------------------------------
+
+export type CampaignStatus = 'draft' | 'scheduled' | 'sending' | 'sent' | 'failed';
+export type CampaignAudience = 'all' | 'type' | 'custom';
+
+export interface Campaign {
+    id: number;
+    name: string;
+    body: string;
+    audience_type: CampaignAudience;
+    audience_filter: { type?: string; phones?: string[] };
+    status: CampaignStatus;
+    recipient_count: number;
+    estimated_cost: number;
+    sent_at: string | null;
+    editable: boolean;
+}
+
+export interface CampaignEstimate {
+    recipient_count: number;
+    estimated_cost: number;
+    balance: number;
+    affordable: boolean;
+}
+
+export async function listCampaigns(): Promise<Campaign[]> {
+    const { data } = await api.get(`${base}/campaigns`);
+    return data.data as Campaign[];
+}
+
+export async function createCampaign(payload: Partial<Campaign>): Promise<Campaign> {
+    const { data } = await api.post(`${base}/campaigns`, payload);
+    return data.data as Campaign;
+}
+
+export async function updateCampaign(id: number, payload: Partial<Campaign>): Promise<Campaign> {
+    const { data } = await api.put(`${base}/campaigns/${id}`, payload);
+    return data.data as Campaign;
+}
+
+export async function deleteCampaign(id: number): Promise<void> {
+    await api.delete(`${base}/campaigns/${id}`);
+}
+
+export async function estimateCampaign(id: number): Promise<CampaignEstimate> {
+    const { data } = await api.get(`${base}/campaigns/${id}/estimate`);
+    return data.data as CampaignEstimate;
+}
+
+export async function sendCampaign(id: number): Promise<Campaign> {
+    const { data } = await api.post(`${base}/campaigns/${id}/send`);
+    return data.data as Campaign;
+}

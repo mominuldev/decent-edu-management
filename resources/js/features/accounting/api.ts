@@ -70,3 +70,47 @@ export async function incomeStatement(params: { from?: string; to?: string } = {
         net: number;
     };
 }
+
+// ---- Cashbook: day-to-day expenses and funds (Phase 6) -------------------------------
+
+export type CashbookKind = 'expense' | 'fund';
+
+export interface CashbookRow {
+    id: number;
+    voucher_no: string;
+    title: string;
+    amount: number;
+    date: string;
+    payment_method: 'cash' | 'bank';
+    contributor: string | null;
+    note: string | null;
+    removed: boolean;
+    created_by: string | null;
+}
+
+export interface CashbookList {
+    data: CashbookRow[];
+    meta: { pagination: { total: number; per_page: number; current_page: number; last_page: number }; total_amount: number };
+}
+
+export async function listCashbook(kind: CashbookKind, params?: {
+    from?: string; to?: string; show_removed?: boolean; page?: number;
+}): Promise<CashbookList> {
+    const { data } = await api.get(`${base}/${kind}`, { params });
+    return data as CashbookList;
+}
+
+export async function createCashbookEntry(kind: CashbookKind, payload: {
+    title: string; amount: number; date: string; payment_method: 'cash' | 'bank'; note?: string; contributor?: string;
+}): Promise<CashbookRow> {
+    const { data } = await api.post(`${base}/${kind}`, payload);
+    return data.data as CashbookRow;
+}
+
+export async function removeCashbookEntry(kind: CashbookKind, id: number): Promise<void> {
+    await api.delete(`${base}/${kind}/${id}`);
+}
+
+export async function restoreCashbookEntry(kind: CashbookKind, id: number): Promise<void> {
+    await api.post(`${base}/${kind}/${id}/restore`);
+}

@@ -29,6 +29,9 @@ class SettingsController extends Controller
             'sms_sender_id' => 'DecentEdu',
             'header_notice' => null,
             'auto_student_id' => true,
+            // Days the branch does not teach. Honoured by the academic calendar; attendance
+            // and routines can read the same key rather than each inventing their own.
+            'weekend_days' => ['friday'],
         ];
 
         $settings = array_merge($defaultSettings, $branch->settings ?? []);
@@ -69,6 +72,8 @@ class SettingsController extends Controller
             'settings.sms_sender_id' => ['nullable', 'string', 'max:50'],
             'settings.header_notice' => ['nullable', 'string', 'max:500'],
             'settings.auto_student_id' => ['nullable', 'boolean'],
+            'settings.weekend_days' => ['nullable', 'array'],
+            'settings.weekend_days.*' => ['string', Rule::in(['saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday'])],
         ]);
 
         $currentSettings = $branch->settings ?? [];

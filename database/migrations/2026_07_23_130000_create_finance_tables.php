@@ -155,10 +155,23 @@ return new class extends Migration
             $table->date('date');
             $table->text('note')->nullable();
             $table->decimal('total', 12, 2);
+
+            // Front-office shorthand. Expenses and funds are ordinary vouchers — this only
+            // records which simplified screen created them, so those screens can list their
+            // own entries without accountants losing anything in the ledger.
+            $table->enum('kind', ['general', 'expense', 'fund'])->default('general');
+            $table->string('title')->nullable();            // "Purpose" on the expense screen
+            $table->enum('payment_method', ['cash', 'bank'])->nullable();
+            $table->string('contributor')->nullable();      // funds only: who gave it
+
             $table->foreignId('created_by')->nullable()->constrained('users');
             $table->timestamps();
+            // Removing a mis-keyed entry must not vanish it from the audit trail, so the
+            // simplified screens soft-delete and offer a "show removed" filter.
+            $table->softDeletes();
 
             $table->unique(['branch_id', 'voucher_no'], 'voucher_no_unique');
+            $table->index(['branch_id', 'kind', 'date'], 'voucher_kind_date_index');
         });
 
         // sum(debit) = sum(credit) per voucher is an application-level invariant (enforced in

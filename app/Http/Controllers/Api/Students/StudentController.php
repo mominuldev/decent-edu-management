@@ -9,8 +9,10 @@ use App\Models\Students\Student;
 use App\Support\ApiResponse;
 use App\Support\BranchContext;
 use App\Support\Query\Includes;
+use App\Support\Students\PromotionPlanner;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class StudentController extends Controller
 {
@@ -338,23 +340,59 @@ class StudentController extends Controller
     /**
      * Migrate students (promote/push-back)
      */
+    /**
+     * Review step: what would happen to every student in the class, including who would be
+     * left behind and why. Writes nothing.
+     */
+    public function migratePreview(Request $request): JsonResponse
+    {
+        $branchId = app(BranchContext::class)->idOrFail();
+        $data = $this->migrationRules($request, $branchId);
+
+        return ApiResponse::success(
+            (new PromotionPlanner($branchId))->plan(
+                $data['from_academic_year_id'],
+                $data['to_academic_year_id'],
+                $data['class_config_id'],
+                $data['repeat_student_ids'] ?? [],
+            ),
+            'Promotion preview generated.',
+        );
+    }
+
+    /**
+     * Roll a class into the next session. Year rollover is a once-a-year, hard-to-undo
+     * operation, so the client is expected to show migratePreview() first.
+     */
     public function migrate(Request $request): JsonResponse
     {
-        $data = $request->validate([
-            'from_academic_year_id' => 'required|exists:academic_years,id',
-            'to_academic_year_id' => 'required|exists:academic_years,id',
-            'student_ids' => 'required|array',
-            'student_ids.*' => 'exists:students,id',
-            'migration_type' => 'required|in:promote,push_back,general',
+        $branchId = app(BranchContext::class)->idOrFail();
+        $data = $this->migrationRules($request, $branchId);
+
+        $result = (new PromotionPlanner($branchId))->apply(
+            $data['from_academic_year_id'],
+            $data['to_academic_year_id'],
+            $data['class_config_id'],
+            $data['repeat_student_ids'] ?? [],
+            auth()->id(),
+        );
+
+        $message = "{$result['promoted']} promoted, {$result['graduated']} graduated, {$result['repeated']} held back.";
+        if ($result['blocked'] > 0) {
+            $message .= " {$result['blocked']} skipped — see the preview for details.";
+        }
+
+        return ApiResponse::success($result, $message);
+    }
+
+    private function migrationRules(Request $request, int $branchId): array
+    {
+        return $request->validate([
+            'from_academic_year_id' => ['required', 'integer', Rule::exists('academic_years', 'id')->where('branch_id', $branchId)],
+            'to_academic_year_id' => ['required', 'integer', Rule::exists('academic_years', 'id')->where('branch_id', $branchId)],
+            'class_config_id' => ['required', 'integer', Rule::exists('class_configs', 'id')->where('branch_id', $branchId)],
+            'repeat_student_ids' => ['nullable', 'array'],
+            'repeat_student_ids.*' => ['integer', Rule::exists('students', 'id')->where('branch_id', $branchId)],
         ]);
-
-        // Implementation would go here
-        // This would involve:
-        // 1. Get current enrollments for the students in from_academic_year_id
-        // 2. Create new enrollments in to_academic_year_id
-        // 3. Handle roll numbers, class changes based on migration type
-        // 4. Update is_current flags
-
-        return ApiResponse::success(['message' => 'Migration functionality to be implemented']);
     }
 }

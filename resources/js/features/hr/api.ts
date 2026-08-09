@@ -1,11 +1,18 @@
 import { api } from '@/lib/api';
 
 // HR types
+/** Which of the two employee resources a person belongs to. */
+export type EmployeeType = 'teacher' | 'staff';
+
 export interface Employee {
   id: number;
   employee_uid: string;
   name: string;
   name_bn: string | null;
+  employee_type: EmployeeType;
+  education: string | null;
+  is_department_head: boolean;
+  monthly_salary: string | null;
   sex: 'male' | 'female' | 'other';
   religion: string | null;
   blood_group: string | null;
@@ -97,8 +104,15 @@ export interface CreateEmployeeRequest {
   present_address?: string;
   permanent_address?: string;
   joining_date: string;
+  leaving_date?: string;
   employment_type?: 'permanent' | 'contract' | 'temporary';
+  status?: 'active' | 'resigned' | 'terminated' | 'retired';
   qualifications?: string[];
+  monthly_salary?: number | string;
+  blood_group?: string;
+  /** Teacher-only; ignored by the staff endpoints. */
+  education?: string;
+  is_department_head?: boolean;
   subject_assignments?: Array<{
     subject_id: number;
     class_config_id: number;
@@ -155,6 +169,65 @@ export async function listTeachers(params?: {
 }): Promise<EmployeeListResponse> {
   const { data } = await api.get(`${base}/teachers`, { params: { per_page: 50, ...params } });
   return data as EmployeeListResponse;
+}
+
+/**
+ * Teachers and Staff are two views of the same table, so their endpoints are identical
+ * apart from the path segment. One set of functions parameterised by type keeps the two
+ * pages from drifting apart.
+ */
+const resourcePath = (type: EmployeeType) => `${base}/${type === 'teacher' ? 'teachers' : 'staff'}`;
+
+export interface PeopleFilters {
+  search?: string;
+  status?: string;
+  designation_id?: number;
+  hr_section_id?: number;
+  employment_type?: string;
+  page?: number;
+  per_page?: number;
+  sort?: string;
+}
+
+export async function listPeople(type: EmployeeType, params?: PeopleFilters): Promise<EmployeeListResponse> {
+  const { data } = await api.get(resourcePath(type), { params });
+  return data as EmployeeListResponse;
+}
+
+export async function getPerson(type: EmployeeType, id: number): Promise<Employee> {
+  const { data } = await api.get(`${resourcePath(type)}/${id}`);
+  return data.data as Employee;
+}
+
+export async function createPerson(type: EmployeeType, payload: CreateEmployeeRequest): Promise<Employee> {
+  const { data } = await api.post(resourcePath(type), payload);
+  return data.data as Employee;
+}
+
+export async function updatePerson(type: EmployeeType, id: number, payload: Partial<CreateEmployeeRequest>): Promise<Employee> {
+  const { data } = await api.put(`${resourcePath(type)}/${id}`, payload);
+  return data.data as Employee;
+}
+
+export async function deletePerson(type: EmployeeType, id: number): Promise<void> {
+  await api.delete(`${resourcePath(type)}/${id}`);
+}
+
+export interface ImportResult {
+  created: { line: number; id: number; employee_uid: string }[];
+  failed: { line: number; employee_uid: string | null; name: string | null; errors: string[] }[];
+  summary: { total: number; created_count: number; failed_count: number };
+}
+
+export async function importPeople(type: EmployeeType, file: File): Promise<ImportResult> {
+  const form = new FormData();
+  form.append('file', file);
+  const { data } = await api.post(`${resourcePath(type)}/import`, form);
+  return data.data as ImportResult;
+}
+
+export function importSampleUrl(type: EmployeeType): string {
+  return `${resourcePath(type)}/import/sample`;
 }
 
 export async function getAvailableTeachers(params?: {

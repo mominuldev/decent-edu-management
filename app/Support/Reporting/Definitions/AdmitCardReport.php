@@ -73,4 +73,10 @@ class AdmitCardReport extends ReportDefinition
     {
         return 'reports.examinations.admit-card';
     }
+
+    /** Has shipped design variants — see Print Settings. */
+    public function documentType(): ?string
+    {
+        return 'admit_card';
+    }
 }

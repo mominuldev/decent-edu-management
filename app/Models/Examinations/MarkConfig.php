@@ -18,6 +18,7 @@ class MarkConfig extends Model
     protected $fillable = [
         'class_config_id', 'group_id', 'exam_id', 'subject_id', 'short_code_id',
         'total_marks', 'pass_mark', 'acceptance', 'sc_merge', 'serial', 'status',
+        'source', 'attendance_from', 'attendance_to',
         'created_by', 'updated_by',
     ];
 
@@ -30,7 +31,15 @@ class MarkConfig extends Model
             'total_marks' => 'decimal:2',
             'pass_mark' => 'decimal:2',
             'acceptance' => 'decimal:2',
+            'attendance_from' => 'date',
+            'attendance_to' => 'date',
         ];
+    }
+
+    /** Marks for this component are computed from attendance, not entered by a teacher. */
+    public function isAttendanceSourced(): bool
+    {
+        return $this->source === 'attendance';
     }
 
     public function classConfig(): BelongsTo

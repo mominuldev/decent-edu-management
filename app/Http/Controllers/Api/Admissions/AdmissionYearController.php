@@ -36,6 +36,9 @@ class AdmissionYearController extends Controller
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date|after_or_equal:start_date',
             'status' => 'nullable|in:open,closed',
+            'selection_method' => 'nullable|in:examination,lottery,fcfs',
+            'total_seats' => 'nullable|integer|min:1',
+            'application_fee' => 'nullable|numeric|min:0',
             'serial' => 'nullable|integer|min:0',
         ]);
 
@@ -59,6 +62,9 @@ class AdmissionYearController extends Controller
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date|after_or_equal:start_date',
             'status' => 'nullable|in:open,closed',
+            'selection_method' => 'nullable|in:examination,lottery,fcfs',
+            'total_seats' => 'nullable|integer|min:1',
+            'application_fee' => 'nullable|numeric|min:0',
             'serial' => 'nullable|integer|min:0',
         ]);
 

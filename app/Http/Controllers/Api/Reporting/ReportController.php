@@ -34,7 +34,13 @@ class ReportController extends Controller
         }
 
         $data = $definition->data($params);
-        $pdf = Pdf::loadView($definition->pdfView(), ['title' => $definition->title(), 'data' => $data]);
+        // designKey lets a view render the branch's chosen layout without every report
+        // needing to look it up itself.
+        $pdf = Pdf::loadView($definition->pdfView(), [
+            'title' => $definition->title(),
+            'data' => $data,
+            'design' => $definition->designKey(),
+        ]);
 
         return $pdf->stream($definition->key().'.pdf');
     }

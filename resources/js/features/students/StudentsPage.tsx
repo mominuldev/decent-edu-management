@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { Plus, Search, Filter, UserPlus, FileText, Mail, Download, FileSpreadsheet, Printer, Loader2 } from 'lucide-react';
+import { Plus, Search, Filter, UserPlus, FileText, Mail, Download, FileSpreadsheet, Printer, Loader2, GraduationCap } from 'lucide-react';
 import { Card, Button, Badge } from '@/components/ui';
 import { listStudents, getStudent, type Student } from './api';
 import { STATUS_OPTIONS, type StudentFilters } from './types';
@@ -123,6 +123,9 @@ export default function StudentsPage() {
           <Button variant="outline" onClick={() => downloadExcel.mutate()} disabled={downloadExcel.isPending}>
             {downloadExcel.isPending ? <Loader2 size={16} className="animate-spin" /> : <FileSpreadsheet size={16} />}
             Excel
+          </Button>
+          <Button variant="outline" onClick={() => navigate('/students/promote')}>
+            <GraduationCap size={16} /> Promote
           </Button>
           <Button variant="outline" onClick={() => navigate('/students/bulk-register')}>
             <UserPlus size={16} />

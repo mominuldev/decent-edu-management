@@ -26,6 +26,10 @@ return new class extends Migration
             $table->foreignId('favicon_asset_id')->nullable()->constrained('assets')->nullOnDelete();
             $table->string('eiin', 20)->nullable();
 
+            // Public-site theming: a named preset key, plus per-token overrides on top of it.
+            $table->string('color_scheme', 32)->nullable();
+            $table->json('brand_colors')->nullable();
+
             // Header call-to-action buttons: one in the utility top bar, one beside the
             // main nav. Both halves are needed for the public site to render a button.
             $table->string('header_topbar_cta_label')->nullable();

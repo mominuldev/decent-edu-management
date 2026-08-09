@@ -96,6 +96,12 @@ return new class extends Migration
             $table->decimal('pass_mark', 6, 2);
             $table->decimal('acceptance', 6, 2)->nullable(); // minimum mark to avoid an auto-fail on this component
             $table->boolean('sc_merge')->default(false); // merge this component into the subject's single displayed total
+            // 'attendance' components are not typed in by a teacher — their marks are computed
+            // from each student's attendance over the window below, then processed like any
+            // other component. The window is only meaningful for that source.
+            $table->enum('source', ['manual', 'attendance'])->default('manual');
+            $table->date('attendance_from')->nullable();
+            $table->date('attendance_to')->nullable();
             $table->unsignedInteger('serial')->default(0);
             $table->boolean('status')->default(true);
             $table->foreignId('created_by')->nullable()->constrained('users');
@@ -108,6 +114,31 @@ return new class extends Migration
                 'mark_config_unique'
             );
             $table->index(['branch_id', 'exam_id', 'class_config_id'], 'mark_config_lookup_index');
+        });
+
+        // How earlier exams feed into a combined one. Each group pools its exams
+        // (sum obtained / sum total) and claims `weight_percent` of the final subject mark;
+        // whatever the groups do not claim stays with the target exam's own papers.
+        // Replaces the previous hardcoded equal-weight average (docs/10 open question #7).
+        Schema::create('exam_contribution_groups', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('branch_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('exam_id')->constrained('exams')->cascadeOnDelete(); // the combined/target exam
+            $table->string('label');
+            $table->decimal('weight_percent', 5, 2);
+            $table->unsignedInteger('serial')->default(0);
+            $table->foreignId('created_by')->nullable()->constrained('users');
+            $table->timestamps();
+
+            $table->index(['branch_id', 'exam_id'], 'exam_contribution_group_index');
+        });
+
+        Schema::create('exam_contribution_group_exam', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('exam_contribution_group_id')->constrained('exam_contribution_groups')->cascadeOnDelete();
+            $table->foreignId('exam_id')->constrained('exams')->cascadeOnDelete();
+
+            $table->unique(['exam_contribution_group_id', 'exam_id'], 'exam_contribution_group_exam_unique');
         });
 
         // Per-student assigned 4th/optional subject for a session (Bangladesh-board GPA bonus rule).
@@ -259,6 +290,8 @@ return new class extends Migration
         Schema::dropIfExists('signatures');
         Schema::dropIfExists('class_teacher_configs');
         Schema::dropIfExists('student_fourth_subjects');
+        Schema::dropIfExists('exam_contribution_group_exam');
+        Schema::dropIfExists('exam_contribution_groups');
         Schema::dropIfExists('mark_configs');
         Schema::dropIfExists('exam_config_exam');
         Schema::dropIfExists('exam_configs');

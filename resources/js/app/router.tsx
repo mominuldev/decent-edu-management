@@ -12,15 +12,22 @@ import ApplicationFormPage from '@/features/admissions/ApplicationFormPage';
 import StudentsPage from '@/features/students/StudentsPage';
 import StudentFormPage from '@/features/students/StudentFormPage';
 import BulkRegisterPage from '@/features/students/BulkRegisterPage';
+import StudentPromotionPage from '@/features/students/StudentPromotionPage';
 import HrPage from '@/features/hr/HrPage';
+import TeachersPage from '@/features/hr/TeachersPage';
+import TeacherFormPage from '@/features/hr/TeacherFormPage';
+import StaffPage from '@/features/hr/StaffPage';
+import StaffFormPage from '@/features/hr/StaffFormPage';
 import RoutinesPage from '@/features/routines/RoutinesPage';
 import AttendancePage from '@/features/attendance/AttendancePage';
 import ExaminationsPage from '@/features/examinations/ExaminationsPage';
 import ResultsPage from '@/features/examinations/ResultsPage';
 import FeesPage from '@/features/fees/FeesPage';
 import AccountingPage from '@/features/accounting/AccountingPage';
+import PayrollPage from '@/features/payroll/PayrollPage';
 import MessagingPage from '@/features/messaging/MessagingPage';
 import CredentialsPage from '@/features/credentials/CredentialsPage';
+import QuestionsPage from '@/features/questions/QuestionsPage';
 import CmsPage from '@/features/cms/CmsPage';
 import PageFormPage from '@/features/cms/PageFormPage';
 import PostFormPage from '@/features/cms/PostFormPage';
@@ -56,17 +63,26 @@ export const router = createBrowserRouter([
     { path: '/students', element: page(<StudentsPage />) },
     { path: '/students/new', element: page(<StudentFormPage />) },
     { path: '/students/bulk-register', element: page(<BulkRegisterPage />) },
+    { path: '/students/promote', element: page(<StudentPromotionPage />) },
     { path: '/students/:id/edit', element: page(<StudentFormPage />) },
     { path: '/academic', element: page(<AcademicPage />) },
     { path: '/hr', element: page(<HrPage />) },
+    { path: '/hr/teachers', element: page(<TeachersPage />) },
+    { path: '/hr/teachers/new', element: page(<TeacherFormPage />) },
+    { path: '/hr/teachers/:id/edit', element: page(<TeacherFormPage />) },
+    { path: '/hr/staff', element: page(<StaffPage />) },
+    { path: '/hr/staff/new', element: page(<StaffFormPage />) },
+    { path: '/hr/staff/:id/edit', element: page(<StaffFormPage />) },
     { path: '/attendance', element: page(<AttendancePage />) },
     { path: '/routines', element: page(<RoutinesPage />) },
     { path: '/exams', element: page(<ExaminationsPage />) },
     { path: '/results', element: page(<ResultsPage />) },
     { path: '/fees', element: page(<FeesPage />) },
+    { path: '/payroll', element: page(<PayrollPage />) },
     { path: '/accounting', element: page(<AccountingPage />) },
     { path: '/messaging', element: page(<MessagingPage />) },
     { path: '/credentials', element: page(<CredentialsPage />) },
+    { path: '/questions', element: page(<QuestionsPage />) },
     { path: '/cms', element: page(<CmsPage />) },
     { path: '/cms/pages/new', element: page(<PageFormPage />) },
     { path: '/cms/pages/:slug/edit', element: page(<PageFormPage />) },

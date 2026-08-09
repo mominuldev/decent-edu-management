@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api\Hr;
 
+use App\Http\Controllers\Api\Hr\Concerns\ImportsEmployees;
+use App\Http\Controllers\Api\Hr\Concerns\ManagesEmployeeRecords;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\EmployeeResource;
 use App\Models\Hr\Employee;
@@ -9,10 +11,58 @@ use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/** Teaching staff. Same table as Staff, separated by employee_type. */
 class TeacherController extends Controller
 {
+    use ImportsEmployees, ManagesEmployeeRecords;
+
+    protected function employeeType(): string
+    {
+        return 'teacher';
+    }
+
+    protected function label(): string
+    {
+        return 'Teacher';
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $branchId = $this->branchId();
+        $data = $request->validate($this->rules($branchId));
+
+        $employee = $this->createEmployee($data, $branchId);
+
+        return ApiResponse::success(
+            new EmployeeResource($employee->fresh($this->detailRelations())),
+            'Teacher created successfully.',
+            status: 201,
+        );
+    }
+
+    public function update(Request $request, int $id): JsonResponse
+    {
+        $branchId = $this->branchId();
+        $employee = Employee::teachers()->findOrFail($id);
+        $data = $request->validate($this->rules($branchId, $id));
+
+        $this->updateEmployee($employee, $data, $branchId);
+
+        return ApiResponse::success(
+            new EmployeeResource($employee->fresh($this->detailRelations())),
+            'Teacher updated successfully.',
+        );
+    }
+
+    public function destroy(int $id): JsonResponse
+    {
+        Employee::teachers()->findOrFail($id)->delete();
+
+        return ApiResponse::success(null, 'Teacher deleted successfully.');
+    }
+
     /**
-     * Get teachers list (employees with subject assignments)
+     * Get teachers list
      */
     public function index(Request $request): JsonResponse
     {

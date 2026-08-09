@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Plus, Wand2 } from 'lucide-react';
+import { Button } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { SetupResource, type FieldDef } from './SetupResource';
 import { GradesPanel } from './GradesPanel';
@@ -11,6 +13,10 @@ import { AdmitInstructionsPanel } from './AdmitInstructionsPanel';
 import { ExamRoutinePanel } from './ExamRoutinePanel';
 import { MarksInputPanel } from './MarksInputPanel';
 import { AdmitPanel } from './AdmitPanel';
+import { ExamWizardDialog } from './ExamWizardDialog';
+import { BulkComponentDialog } from './BulkComponentDialog';
+import { ContributionPanel } from './ContributionPanel';
+import { AttendanceMarksPanel } from './AttendanceMarksPanel';
 
 const examTypeField: FieldDef = {
     name: 'type',
@@ -40,13 +46,21 @@ const configTabs: Tab[] = [
     { key: 'class-teacher', label: 'Class Teacher', render: () => <ClassTeacherPanel /> },
     { key: 'signatures', label: 'Signatures', render: () => <SignaturesPanel /> },
     { key: 'admit-instructions', label: 'Admit Instructions', render: () => <AdmitInstructionsPanel /> },
+    { key: 'contribution', label: 'Contribution', render: () => <ContributionPanel /> },
 ];
 
 const topTabs = [
     { key: 'setup', label: 'Setup', tabs: setupTabs },
     { key: 'config', label: 'Configuration', tabs: configTabs },
     { key: 'routine', label: 'Exam Routine', tabs: [{ key: 'routine', label: 'Exam Routine', render: () => <ExamRoutinePanel /> }] },
-    { key: 'marks', label: 'Marks Input', tabs: [{ key: 'marks', label: 'Marks Input', render: () => <MarksInputPanel /> }] },
+    {
+        key: 'marks',
+        label: 'Marks Input',
+        tabs: [
+            { key: 'marks', label: 'Marks Input', render: () => <MarksInputPanel /> },
+            { key: 'attendance-marks', label: 'Attendance Marks', render: () => <AttendanceMarksPanel /> },
+        ],
+    },
     { key: 'admit', label: 'Admit', tabs: [{ key: 'admit', label: 'Admit', render: () => <AdmitPanel /> }] },
 ];
 
@@ -74,6 +88,8 @@ function PillTabs({ tabs, active, onChange }: { tabs: Tab[]; active: string; onC
 export default function ExaminationsPage() {
     const [activeTop, setActiveTop] = useState('setup');
     const [activeSub, setActiveSub] = useState<Record<string, string>>({});
+    const [wizardOpen, setWizardOpen] = useState(false);
+    const [bulkOpen, setBulkOpen] = useState(false);
 
     const top = topTabs.find((t) => t.key === activeTop) ?? topTabs[0];
     const subKey = activeSub[top.key] ?? top.tabs[0].key;
@@ -81,11 +97,21 @@ export default function ExaminationsPage() {
 
     return (
         <div className="space-y-6">
-            <div>
-                <h1 className="text-[26px] font-bold tracking-tight text-fg">Examinations</h1>
-                <p className="mt-1 text-[14px] text-muted">
-                    Exam setup, mark configuration, exam routine, marks input and exam-day documents.
-                </p>
+            <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                    <h1 className="text-[26px] font-bold tracking-tight text-fg">Examinations</h1>
+                    <p className="mt-1 text-[14px] text-muted">
+                        Exam setup, mark configuration, exam routine, marks input and exam-day documents.
+                    </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                    <Button variant="outline" onClick={() => setBulkOpen(true)}>
+                        <Wand2 size={16} /> Bulk edit components
+                    </Button>
+                    <Button onClick={() => setWizardOpen(true)}>
+                        <Plus size={16} /> Create exam
+                    </Button>
+                </div>
             </div>
 
             <div className="flex flex-wrap gap-1.5 border-b border-border">
@@ -108,6 +134,14 @@ export default function ExaminationsPage() {
             <PillTabs tabs={top.tabs} active={subKey} onChange={(key) => setActiveSub((s) => ({ ...s, [top.key]: key }))} />
 
             {currentSub.render()}
+
+            {wizardOpen && (
+                <ExamWizardDialog
+                    onClose={() => setWizardOpen(false)}
+                    onCreated={() => { setWizardOpen(false); setActiveTop('config'); }}
+                />
+            )}
+            {bulkOpen && <BulkComponentDialog onClose={() => setBulkOpen(false)} />}
         </div>
     );
 }

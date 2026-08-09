@@ -23,9 +23,16 @@ export function Modal({
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <div className="absolute inset-0 bg-slate-950/50 backdrop-blur-sm" onClick={onClose} />
-            <div className={`relative w-full ${width} rounded-2xl border border-border bg-surface shadow-[var(--shadow-pop)]`}>
+            {/* role/aria-modal so assistive tech announces this as a dialog and treats the
+                page behind it as inert; aria-labelledby points at the visible title. */}
+            <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="modal-title"
+                className={`relative w-full ${width} rounded-2xl border border-border bg-surface shadow-[var(--shadow-pop)]`}
+            >
                 <div className="flex items-center justify-between border-b border-border px-5 py-4">
-                    <h3 className="text-[16px] font-semibold text-fg">{title}</h3>
+                    <h3 id="modal-title" className="text-[16px] font-semibold text-fg">{title}</h3>
                     <button onClick={onClose} className="rounded-lg p-1.5 text-faint hover:bg-surface-2 hover:text-fg" aria-label="Close">
                         <X size={18} />
                     </button>

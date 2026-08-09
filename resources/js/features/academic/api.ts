@@ -48,6 +48,11 @@ export async function deleteSetup(resource: string, id: number): Promise<void> {
     await api.delete(`${base}/${resource}/${id}`);
 }
 
+/** Persist a new display order. `ids` is the full list in its intended order. */
+export async function reorderSetup(resource: string, ids: number[]): Promise<void> {
+    await api.patch(`${base}/${resource}/reorder`, { ids });
+}
+
 export async function listClassConfigs(): Promise<ClassConfigRow[]> {
     const { data } = await api.get(`${base}/class-configs`);
     return data.data as ClassConfigRow[];

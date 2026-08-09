@@ -9,6 +9,7 @@ use App\Support\BranchContext;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Generic CRUD for the uniform branch-scoped setup resources
@@ -53,6 +54,10 @@ class SetupController extends Controller
         $model = $config['model']::create($data);
         $this->applyExclusive($config, $model, $data);
 
+        // Reload so database defaults (e.g. subjects.type) come back in the response rather
+        // than the nulls the freshly-instantiated model still holds for unset columns.
+        $model->refresh();
+
         return ApiResponse::success($this->transform($model, $config), 'Created.', status: 201);
     }
 
@@ -83,6 +88,34 @@ class SetupController extends Controller
         $config['model']::findOrFail($id)->delete();
 
         return ApiResponse::success(null, 'Deleted.');
+    }
+
+    /**
+     * Persist a new display order in one round trip. The client sends the ids in their
+     * intended order; serial is rewritten as the 0-based position, so gaps and duplicates
+     * from earlier manual edits are normalised away. Ids outside the active branch are
+     * unreachable — the global branch scope filters them out of the lookup.
+     */
+    public function reorder(Request $request, string $resource): JsonResponse
+    {
+        $config = $this->config($resource);
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+        ]);
+
+        $ids = array_values(array_unique($data['ids']));
+        $found = $config['model']::query()->whereIn('id', $ids)->pluck('id')->all();
+
+        abort_if(count($found) !== count($ids), 422, 'One or more records do not belong to this branch.');
+
+        DB::transaction(function () use ($config, $ids) {
+            foreach ($ids as $position => $id) {
+                $config['model']::query()->whereKey($id)->update(['serial' => $position]);
+            }
+        });
+
+        return ApiResponse::success(null, 'Order updated.');
     }
 
     private function config(string $resource): array

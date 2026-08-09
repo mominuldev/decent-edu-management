@@ -1,10 +1,38 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Save } from 'lucide-react';
 import { Card, Button } from '@/components/ui';
 import { toApiError } from '@/lib/api';
+import { cn } from '@/lib/cn';
 import { listSetup as listAcademicSetup, listClassConfigs } from '@/features/academic/api';
 import { listSetup, markConfigOptions, marksGrid, saveMarks } from './api';
+
+type Entry = { is_absent: boolean; marks: Record<number, string> };
+
+/**
+ * Per-student outcome, derived from what's currently in the grid — not from the server.
+ * A student counts as `entered` only once every component has a value, so the progress
+ * readout can't claim a half-filled row is done. Pass requires every filled component to
+ * clear its own pass mark, which is the same rule result processing applies.
+ */
+function tally(students: { student_id: number }[], components: { mark_config_id: number; pass_mark: string }[], entries: Record<number, Entry>) {
+    let entered = 0, pass = 0, fail = 0, absent = 0;
+
+    for (const s of students) {
+        const e = entries[s.student_id];
+        if (!e) continue;
+        if (e.is_absent) { absent++; entered++; continue; }
+
+        const values = components.map((c) => e.marks[c.mark_config_id]);
+        if (values.some((v) => v === '' || v == null)) continue;
+
+        entered++;
+        const cleared = components.every((c) => Number(e.marks[c.mark_config_id]) >= Number(c.pass_mark));
+        if (cleared) pass++; else fail++;
+    }
+
+    return { entered, pass, fail, absent };
+}
 
 export function MarksInputPanel() {
     const { data: years = [] } = useQuery({ queryKey: ['exam-academic-years'], queryFn: () => listAcademicSetup('academic-years') });
@@ -33,11 +61,11 @@ export function MarksInputPanel() {
         retry: false,
     });
 
-    const [entries, setEntries] = useState<Record<number, { is_absent: boolean; marks: Record<number, string> }>>({});
+    const [entries, setEntries] = useState<Record<number, Entry>>({});
 
     useEffect(() => {
         if (!grid) return;
-        const next: Record<number, { is_absent: boolean; marks: Record<number, string> }> = {};
+        const next: Record<number, Entry> = {};
         for (const s of grid.students) {
             const marks: Record<number, string> = {};
             for (const c of grid.components) marks[c.mark_config_id] = s.marks[c.mark_config_id] != null ? String(s.marks[c.mark_config_id]) : '';
@@ -46,9 +74,45 @@ export function MarksInputPanel() {
         setEntries(next);
     }, [grid]);
 
-    const setAbsent = (studentId: number, absent: boolean) => setEntries((e) => ({ ...e, [studentId]: { ...e[studentId], is_absent: absent } }));
+    // Marking a student absent clears their marks: absent and a score are mutually exclusive
+    // (the save endpoint nulls obtained for absentees anyway), so leaving stale numbers behind
+    // would make the on-screen totals disagree with what gets persisted.
+    const setAbsent = (studentId: number, absent: boolean) =>
+        setEntries((e) => ({
+            ...e,
+            [studentId]: {
+                is_absent: absent,
+                marks: absent
+                    ? Object.fromEntries(Object.keys(e[studentId]?.marks ?? {}).map((k) => [k, '']))
+                    : (e[studentId]?.marks ?? {}),
+            },
+        }));
+
     const setMark = (studentId: number, markConfigId: number, value: string) =>
         setEntries((e) => ({ ...e, [studentId]: { ...e[studentId], marks: { ...e[studentId]?.marks, [markConfigId]: value } } }));
+
+    // Keyboard flow: Enter and ArrowDown drop to the same component on the next student,
+    // ArrowUp goes back. Data entry runs down a column, one component at a time.
+    const inputs = useRef(new Map<string, HTMLInputElement | null>());
+    const cellKey = (studentId: number, markConfigId: number) => `${studentId}:${markConfigId}`;
+
+    const focusStep = useCallback((rowIndex: number, markConfigId: number, step: number) => {
+        const rows = grid?.students ?? [];
+        for (let i = rowIndex + step; i >= 0 && i < rows.length; i += step) {
+            const el = inputs.current.get(cellKey(rows[i].student_id, markConfigId));
+            if (el && !el.disabled) { el.focus(); el.select(); return; }
+        }
+    }, [grid]);
+
+    const onCellKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, rowIndex: number, markConfigId: number) => {
+        if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); focusStep(rowIndex, markConfigId, 1); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); focusStep(rowIndex, markConfigId, -1); }
+    };
+
+    const progress = useMemo(
+        () => (grid ? tally(grid.students, grid.components, entries) : null),
+        [grid, entries],
+    );
 
     const save = useMutation({
         mutationFn: () => saveMarks({
@@ -98,6 +162,19 @@ export function MarksInputPanel() {
                 </div>
             </div>
 
+            {ready && grid && grid.students.length > 0 && progress && (
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border bg-surface-2/40 px-5 py-3 text-[12.5px]">
+                    <span className="text-muted">
+                        <span className="tnum font-semibold text-fg">{progress.entered}</span>
+                        <span className="text-faint">/{grid.students.length}</span> entered
+                    </span>
+                    <span className="text-muted"><span className="tnum font-semibold text-emerald-600 dark:text-emerald-400">{progress.pass}</span> pass</span>
+                    <span className="text-muted"><span className="tnum font-semibold text-rose-500">{progress.fail}</span> fail</span>
+                    <span className="text-muted"><span className="tnum font-semibold text-amber-600 dark:text-amber-400">{progress.absent}</span> absent</span>
+                    <span className="ml-auto text-faint">Press Enter to move to the next student.</span>
+                </div>
+            )}
+
             <div className="overflow-x-auto border-t border-border">
                 {!ready ? (
                     <div className="flex items-center justify-center py-16 text-[14px] font-medium text-fg">Select session, class, exam and subject</div>
@@ -118,24 +195,36 @@ export function MarksInputPanel() {
                             </tr>
                         </thead>
                         <tbody>
-                            {grid.students.map((s) => {
+                            {grid.students.map((s, rowIndex) => {
                                 const entry = entries[s.student_id];
 
                                 return (
-                                    <tr key={s.student_id} className="border-b border-border last:border-0">
+                                    <tr key={s.student_id} className={cn('border-b border-border last:border-0', entry?.is_absent && 'bg-amber-50/50 dark:bg-amber-500/5')}>
                                         <td className="tnum px-5 py-2 text-muted">{s.roll}</td>
                                         <td className="px-5 py-2 font-medium text-fg">{s.name}</td>
-                                        {grid.components.map((c) => (
-                                            <td key={c.mark_config_id} className="p-1.5">
-                                                <input
-                                                    type="number"
-                                                    disabled={entry?.is_absent}
-                                                    value={entry?.marks[c.mark_config_id] ?? ''}
-                                                    onChange={(e) => setMark(s.student_id, c.mark_config_id, e.target.value)}
-                                                    className="w-20 rounded-lg border border-border-strong bg-surface px-2 py-1.5 text-[13px] text-fg outline-none focus:border-brand-500 disabled:opacity-40"
-                                                />
-                                            </td>
-                                        ))}
+                                        {grid.components.map((c) => {
+                                            const raw = entry?.marks[c.mark_config_id] ?? '';
+                                            const failing = raw !== '' && !entry?.is_absent && Number(raw) < Number(c.pass_mark);
+
+                                            return (
+                                                <td key={c.mark_config_id} className="p-1.5">
+                                                    <input
+                                                        type="number"
+                                                        ref={(el) => { inputs.current.set(cellKey(s.student_id, c.mark_config_id), el); }}
+                                                        disabled={entry?.is_absent}
+                                                        value={raw}
+                                                        onChange={(e) => setMark(s.student_id, c.mark_config_id, e.target.value)}
+                                                        onKeyDown={(e) => onCellKeyDown(e, rowIndex, c.mark_config_id)}
+                                                        onFocus={(e) => e.target.select()}
+                                                        aria-label={`${c.short_code_name} mark for ${s.name}`}
+                                                        className={cn(
+                                                            'w-20 rounded-lg border bg-surface px-2 py-1.5 text-[13px] tabular-nums outline-none focus:border-brand-500 disabled:opacity-40',
+                                                            failing ? 'border-rose-400 text-rose-600 dark:text-rose-300' : 'border-border-strong text-fg',
+                                                        )}
+                                                    />
+                                                </td>
+                                            );
+                                        })}
                                         <td className="px-3 py-2">
                                             <input type="checkbox" checked={!!entry?.is_absent} onChange={(e) => setAbsent(s.student_id, e.target.checked)}
                                                 className="h-4 w-4 rounded border-border-strong text-brand-600 focus:ring-brand-500" />

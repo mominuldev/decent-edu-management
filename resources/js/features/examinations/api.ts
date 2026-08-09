@@ -80,6 +80,9 @@ export async function deleteExamConfig(id: number): Promise<void> {
 /* ---- Mark config ------------------------------------------------------------- */
 export interface MarkConfigOptions { subjects: { id: number; name: string }[]; short_codes: { id: number; name: string }[] }
 export interface MarkConfigRow {
+    source?: 'manual' | 'attendance';
+    attendance_from?: string | null;
+    attendance_to?: string | null;
     id: number;
     class_config_id: number;
     group_id: number | null;
@@ -257,4 +260,95 @@ export interface FailRow { student_id: number; name: string; section: string | n
 export async function failList(params: { exam_id: number; class_id?: number; class_config_id?: number }): Promise<FailRow[]> {
     const { data } = await api.get(`${base}/results/fail-list`, { params });
     return data.data as FailRow[];
+}
+
+// ---- Exam wizard, bulk component edit, contribution (Phase 4) -----------------------
+
+export interface WizardAttendance {
+    short_code_id: number;
+    subject_id?: number;
+    total_marks: number;
+    from: string;
+    to: string;
+}
+
+export interface WizardFee {
+    amount: number;
+    due_date: string;
+    academic_year_id: number;
+}
+
+export interface WizardPayload {
+    name?: string;
+    name_bn?: string;
+    type?: string;
+    class_config_ids: number[];
+    subject_ids: number[];
+    group_id?: number;
+    short_code_id: number;
+    total_marks: number;
+    pass_mark: number;
+    attendance?: WizardAttendance;
+    fee?: WizardFee;
+}
+
+export interface WizardPreview {
+    classes: { class_config_id: number; label: string; component_count: number; subjects: string[]; student_count: number }[];
+    component_count: number;
+    student_count: number;
+}
+
+export async function previewExamWizard(payload: WizardPayload): Promise<WizardPreview> {
+    const { data } = await api.post(`${base}/exams/wizard/preview`, payload);
+    return data.data as WizardPreview;
+}
+
+export async function createExamViaWizard(payload: WizardPayload): Promise<{ exam_id: number; components_created: number; fees_created: number }> {
+    const { data } = await api.post(`${base}/exams/wizard`, payload);
+    return data.data;
+}
+
+export async function computeAttendanceMarks(markConfigId: number): Promise<{ students: number; skipped_no_attendance: number }> {
+    const { data } = await api.post(`${base}/attendance-marks/compute`, { mark_config_id: markConfigId });
+    return data.data;
+}
+
+export interface BulkUpdateResult {
+    updated: number;
+    skipped: { id: number; where: string; reason: string }[];
+}
+
+export async function bulkUpdateMarkConfigs(payload: {
+    exam_id: number;
+    short_code_id: number;
+    class_config_ids?: number[];
+    new_short_code_id?: number;
+    total_marks?: number;
+    pass_mark?: number;
+}): Promise<BulkUpdateResult> {
+    const { data } = await api.post(`${base}/mark-configs/bulk-update`, payload);
+    return data.data as BulkUpdateResult;
+}
+
+export interface ContributionGroup {
+    id?: number;
+    label: string;
+    weight_percent: number;
+    exams: { id: number; name: string }[];
+}
+
+export interface Contribution {
+    groups: ContributionGroup[];
+    claimed_percent: number;
+    own_percent: number;
+}
+
+export async function getContribution(examId: number): Promise<Contribution> {
+    const { data } = await api.get(`${base}/contribution`, { params: { exam_id: examId } });
+    return data.data as Contribution;
+}
+
+export async function saveContribution(examId: number, groups: { label: string; weight_percent: number; exam_ids: number[] }[]): Promise<Contribution> {
+    const { data } = await api.post(`${base}/contribution`, { exam_id: examId, groups });
+    return data.data as Contribution;
 }

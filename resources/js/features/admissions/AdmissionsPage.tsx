@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Plus, Search, UserPlus, GraduationCap, Pencil, Trash2, MoreVertical,
-  CheckCircle2, Clock, XCircle, Hourglass, Users,
+  CheckCircle2, Clock, XCircle, Hourglass, Users, ListOrdered,
 } from 'lucide-react';
 import { Card, Button, Badge } from '@/components/ui';
 import { ConfirmDialog } from '@/components/Modal';
@@ -14,9 +14,10 @@ import {
 } from './api';
 import { statusMeta, STATUS_TRANSITIONS } from './types';
 import { ConvertDialog } from './ConvertDialog';
+import { SelectionPanel } from './SelectionPanel';
 import { AdmissionSetupPanel } from './AdmissionSetupPanel';
 
-type Tab = 'applications' | 'setup';
+type Tab = 'applications' | 'setup' | 'selection';
 
 const control = 'rounded-xl border border-border-strong bg-surface px-3.5 py-2.5 text-[14px] text-fg outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25';
 
@@ -115,10 +116,13 @@ export default function AdmissionsPage() {
       {/* Tabs */}
       <div className="flex gap-2 border-b border-border">
         <TabButton active={tab === 'applications'} onClick={() => setTab('applications')} icon={<UserPlus size={18} />}>Applications</TabButton>
+        <TabButton active={tab === 'selection'} onClick={() => setTab('selection')} icon={<ListOrdered size={18} />}>Selection</TabButton>
         <TabButton active={tab === 'setup'} onClick={() => setTab('setup')} icon={<GraduationCap size={18} />}>Setup</TabButton>
       </div>
 
-      {tab === 'setup' ? (
+      {tab === 'selection' ? (
+        <SelectionPanel />
+      ) : tab === 'setup' ? (
         <AdmissionSetupPanel />
       ) : (
         <>

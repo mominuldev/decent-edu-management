@@ -32,10 +32,16 @@ return new class extends Migration
             $table->string('alt_text')->nullable();
             $table->string('caption')->nullable();
             $table->foreignId('media_folder_id')->nullable()->constrained('media_folders')->nullOnDelete();
+            // Lets the shared library also back non-CMS uploads (Student/Employee photos, Branch
+            // logos) that must stay off the public disk. 'cms' assets serve from the public disk
+            // via Media::getUrl(); 'photo'/'logo' assets live on the private 'local' disk and are
+            // served through the branch-authenticated AssetController::serve() route.
+            $table->string('category')->default('cms');
             $table->foreignId('uploaded_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
 
             $table->index(['branch_id', 'name']);
+            $table->index(['branch_id', 'category']);
         });
 
         // ---- SEO (polymorphic) ----------------------------------------------------------

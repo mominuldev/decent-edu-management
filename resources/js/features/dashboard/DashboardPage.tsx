@@ -9,6 +9,7 @@ import {
 import { Card, CardHeader, Badge, Button } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { cn, num, money } from '@/lib/cn';
+import { AttentionPanel } from './AttentionPanel';
 import {
     stats, attendanceTrend, collectionByMonth, enrollmentByClass, notices,
     upcomingExams, recentAdmissions,
@@ -106,6 +107,9 @@ export default function DashboardPage() {
                     <Button><Plus size={16} /> Quick action</Button>
                 </div>
             </div>
+
+            {/* what to do next — real data, above the numbers */}
+            <AttentionPanel />
 
             {/* KPI row */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

@@ -4,6 +4,7 @@ import { SendPanel } from './SendPanel';
 import { TemplatesPanel } from './TemplatesPanel';
 import { ContactsPanel } from './ContactsPanel';
 import { BatchesPanel } from './BatchesPanel';
+import { CampaignsPanel } from './CampaignsPanel';
 import { BalancePanel } from './BalancePanel';
 
 const tabs = [
@@ -11,6 +12,7 @@ const tabs = [
     { key: 'templates', label: 'Templates', render: () => <TemplatesPanel /> },
     { key: 'contacts', label: 'Contacts', render: () => <ContactsPanel /> },
     { key: 'reports', label: 'Delivery Reports', render: () => <BatchesPanel /> },
+    { key: 'campaigns', label: 'Campaigns', render: () => <CampaignsPanel /> },
     { key: 'balance', label: 'Balance', render: () => <BalancePanel /> },
 ];
 

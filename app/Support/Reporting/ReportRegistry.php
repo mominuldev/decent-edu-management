@@ -10,6 +10,7 @@ use App\Support\Reporting\Definitions\FeeDuesSummaryReport;
 use App\Support\Reporting\Definitions\IncomeStatementReport;
 use App\Support\Reporting\Definitions\MarksheetReport;
 use App\Support\Reporting\Definitions\MeritListReport;
+use App\Support\Reporting\Definitions\PayrollSheetReport;
 use App\Support\Reporting\Definitions\SeatPlanReport;
 use App\Support\Reporting\Definitions\StudentListReport;
 use App\Support\Reporting\Definitions\TabulationSheetReport;
@@ -32,6 +33,7 @@ class ReportRegistry
         'attendance-sheet' => AttendanceSheetReport::class,
         'fee-daily-collection' => FeeDailyCollectionReport::class,
         'fee-dues-summary' => FeeDuesSummaryReport::class,
+        'payroll-sheet' => PayrollSheetReport::class,
         'trial-balance' => TrialBalanceReport::class,
         'income-statement' => IncomeStatementReport::class,
         'student-list' => StudentListReport::class,
