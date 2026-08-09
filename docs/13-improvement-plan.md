@@ -547,6 +547,14 @@ cookie session involved.
 >
 > One thing the plan listed that is intentionally absent: **nothing sends push.** `device_tokens`
 > records where a notification could go, which is what the plan asked for.
+>
+> **A gap this workstream missed, found by writing the client.** Branch switching wrote only to the
+> session, so a bearer-token client had no session to keep it in — it would have been pinned to its
+> default branch forever while `POST branch/switch` appeared to succeed. `EnsureBranchContext` now
+> resolves an `X-Branch-Id` header first, always checked against membership; a foreign or malformed
+> id falls through to the normal resolution rather than erroring, so a stale value on a client
+> cannot lock someone out. This is the sort of thing only building the client surfaces, which is an
+> argument for building a thin one early rather than declaring the API "ready" on inspection.
 
 ---
 

@@ -255,6 +255,58 @@ class MobileApiTest extends TestCase
         $this->assertStringNotContainsString('fcm-secret-value', $body);
     }
 
+    // ---- Choosing a branch without a session -------------------------------------------
+
+    /**
+     * Branch switching writes to the session, which a token client does not
+     * have — without a header it would be pinned to its default branch forever
+     * while `branch/switch` appeared to succeed.
+     */
+    public function test_a_token_client_selects_its_branch_with_a_header(): void
+    {
+        $second = Branch::create([
+            'organization_id' => $this->user->organization_id, 'name' => 'Second', 'code' => 'SEC',
+        ]);
+        $this->branch->users()->updateExistingPivot($this->user->id, ['is_default' => true]);
+        $second->users()->attach($this->user->id, ['is_default' => false]);
+
+        app(PermissionRegistrar::class)->setPermissionsTeamId($second->id);
+        $this->user->assignRole(Role::firstOrCreate(['name' => 'Super Admin', 'guard_name' => 'web']));
+
+        $token = $this->issueToken();
+
+        $this->withHeaders($this->asDevice($token))
+            ->getJson('/api/v1/mobile/bootstrap')
+            ->assertStatus(200)
+            ->assertJsonPath('data.active_branch.name', 'Main');
+
+        $this->withHeaders($this->asDevice($token, ['X-Branch-Id' => (string) $second->id]))
+            ->getJson('/api/v1/mobile/bootstrap')
+            ->assertStatus(200)
+            ->assertJsonPath('data.active_branch.name', 'Second');
+    }
+
+    /** The header asks for a branch; it never grants one. */
+    public function test_a_branch_the_user_does_not_belong_to_is_ignored(): void
+    {
+        $foreign = Branch::create([
+            'organization_id' => $this->user->organization_id, 'name' => 'Not Mine', 'code' => 'NOPE',
+        ]);
+
+        $this->withHeaders($this->asDevice($this->issueToken(), ['X-Branch-Id' => (string) $foreign->id]))
+            ->getJson('/api/v1/mobile/bootstrap')
+            ->assertStatus(200)
+            ->assertJsonPath('data.active_branch.name', 'Main');
+    }
+
+    public function test_a_nonsense_branch_header_does_not_break_the_request(): void
+    {
+        $this->withHeaders($this->asDevice($this->issueToken(), ['X-Branch-Id' => 'not-a-number']))
+            ->getJson('/api/v1/mobile/bootstrap')
+            ->assertStatus(200)
+            ->assertJsonPath('data.active_branch.name', 'Main');
+    }
+
     // ---- Payload discipline -----------------------------------------------------------
 
     public function test_an_unchanged_read_answers_304_with_no_body(): void
