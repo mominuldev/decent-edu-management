@@ -266,6 +266,32 @@ class GenerateApiContract extends Command
     }
 
     /**
+     * The one request the route list cannot supply. Sanctum registers
+     * `sanctum/csrf-cookie` outside `api/v1`, so it is filtered out with Horizon
+     * and the SPA catch-all — but a cookie-session client must call it before
+     * `auth/login` or the login POST comes back 419 with nothing explaining why.
+     * Bearer-token clients (`auth/token`) can skip it.
+     */
+    private function csrfCookieRequest(): array
+    {
+        return [
+            'name' => 'CSRF Cookie — call before auth/login',
+            'request' => [
+                'method' => 'GET',
+                'header' => [['key' => 'Accept', 'value' => 'application/json']],
+                'description' => 'Primes the XSRF-TOKEN cookie for Sanctum SPA cookie sessions. '
+                    ."Required before `POST /api/v1/auth/login`; not needed for `POST /api/v1/auth/token`.\n\n"
+                    .'Not derived from the route list — see `php artisan api:contract`.',
+                'url' => [
+                    'raw' => '{{base_url}}/sanctum/csrf-cookie',
+                    'host' => ['{{base_url}}'],
+                    'path' => ['sanctum', 'csrf-cookie'],
+                ],
+            ],
+        ];
+    }
+
+    /**
      * @param  list<array<string, mixed>>  $routes
      * @param  array<string, array<string, mixed>>  $preserved
      */
@@ -303,6 +329,9 @@ class GenerateApiContract extends Command
 
             $folders[$route['tag']][] = ['name' => $route['name'], 'request' => $request];
         }
+
+        $folders['Auth'] ??= [];
+        array_unshift($folders['Auth'], $this->csrfCookieRequest());
 
         ksort($folders);
 
