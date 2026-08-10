@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Contracts\HasBranchAccess;
 use App\Models\Concerns\Auditable;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -17,7 +18,7 @@ use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable(['organization_id', 'name', 'email', 'phone', 'password', 'avatar_path', 'status', 'must_reset_password'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements HasBranchAccess
 {
     /** @use HasFactory<UserFactory> */
     use Auditable, HasApiTokens, HasFactory, HasRoles, Notifiable;
@@ -49,5 +50,13 @@ class User extends Authenticatable
     public function defaultBranch(): ?Branch
     {
         return $this->branches()->orderByDesc('branch_user.is_default')->first();
+    }
+
+    public function canAccessBranch(int $branchId): bool
+    {
+        return $this->branches()
+            ->where('branches.id', $branchId)
+            ->where('branches.status', true)
+            ->exists();
     }
 }

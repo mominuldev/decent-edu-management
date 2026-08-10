@@ -166,8 +166,10 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
         Route::get('auth/me', [AuthController::class, 'me']);
         Route::post('auth/logout', [AuthController::class, 'logout']);
         Route::post('auth/change-password', [AuthController::class, 'changePassword']);
-        Route::get('auth/sessions', [AuthController::class, 'sessions']);
-        Route::delete('auth/sessions/{id}', [AuthController::class, 'revokeSession']);
+        // Staff only: the `sessions` table keys on the default guard's id, so a portal login asking
+        // for "its" sessions would be handed those of the member of staff sharing its id.
+        Route::get('auth/sessions', [AuthController::class, 'sessions'])->middleware('staff');
+        Route::delete('auth/sessions/{id}', [AuthController::class, 'revokeSession'])->middleware('staff');
         Route::post('branch/switch', [BranchController::class, 'switch']);
 
         // ---- Mobile client surface ------------------------------------------
@@ -530,21 +532,24 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
             Route::post('intents/{id}/resettle', [PaymentIntentController::class, 'resettle'])->whereNumber('id');
         });
 
-        // Issuing guardian/student logins. Governed with the student record itself, since that is
+        // Issuing student/guardian logins. Governed with the student record itself, since that is
         // what the login grants sight of.
-        Route::prefix('portal-accounts')->middleware('permission:students.manage')->group(function () {
+        Route::prefix('portal-accounts')->middleware(['staff', 'permission:students.manage'])->group(function () {
             Route::get('/', [PortalAccountController::class, 'index']);
             Route::post('/', [PortalAccountController::class, 'store']);
+            // Give an existing login another child rather than issuing a second one.
+            Route::post('link', [PortalAccountController::class, 'link']);
             Route::match(['put', 'patch'], '{id}', [PortalAccountController::class, 'update'])->whereNumber('id');
             Route::post('{id}/reset-password', [PortalAccountController::class, 'resetPassword'])->whereNumber('id');
             Route::delete('{id}', [PortalAccountController::class, 'destroy'])->whereNumber('id');
         });
 
         // ---- Guardian / student portal -------------------------------------------
-        // Read-only apart from starting a payment. `portal` resolves which student this login may
-        // see and publishes it to PortalContext; no controller below takes a student id from the
-        // request, so there is no parameter here that can widen access.
-        Route::prefix('portal')->middleware(['permission:portal.access', 'portal', 'etag'])->group(function () {
+        // Read-only apart from starting a payment. `portal` admits only a `portal_users` login,
+        // resolves which student it may see and publishes that to PortalContext; no controller
+        // below takes a student id from the request, so there is no parameter here that can widen
+        // access. The gate is the account's table, not a permission it could be granted by mistake.
+        Route::prefix('portal')->middleware(['portal', 'etag'])->group(function () {
             Route::get('profile', [PortalProfileController::class, 'show']);
             Route::get('results', [PortalResultController::class, 'index']);
             Route::get('results/{examId}', [PortalResultController::class, 'show'])->whereNumber('examId');

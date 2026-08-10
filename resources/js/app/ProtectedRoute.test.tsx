@@ -23,8 +23,8 @@ function mockAuth(overrides: Partial<ReturnType<typeof useAuth>>) {
 function makeSession(mustReset: boolean): Session {
   return {
     user: {
-      id: 1, name: 'Jane', email: 'jane@example.com', phone: null, avatar_path: null,
-      role: 'Teacher', is_super_admin: false, must_reset_password: mustReset,
+      id: 1, name: 'Jane', username: null, email: 'jane@example.com', phone: null, avatar_path: null,
+      type: 'staff', role: 'Teacher', is_super_admin: false, must_reset_password: mustReset,
     },
     organization: null,
     active_branch: null,

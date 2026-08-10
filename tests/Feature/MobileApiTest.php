@@ -238,7 +238,12 @@ class MobileApiTest extends TestCase
         ])->assertStatus(201);
 
         $this->assertSame(1, DeviceToken::count());
-        $this->assertSame($second->id, DeviceToken::firstOrFail()->user_id);
+
+        // A registration names its owner polymorphically now, because the handset may belong to a
+        // parent rather than to a member of staff.
+        $device = DeviceToken::firstOrFail();
+        $this->assertSame($second->id, $device->owner_id);
+        $this->assertSame(User::class, $device->owner_type);
     }
 
     public function test_the_raw_push_token_is_never_returned(): void

@@ -11,9 +11,11 @@ function makeSession(overrides: Partial<Session> = {}): Session {
     user: {
       id: 1,
       name: 'Jane Doe',
+      username: null,
       email: 'jane@example.com',
       phone: null,
       avatar_path: null,
+      type: 'staff',
       role: 'Teacher',
       is_super_admin: false,
       must_reset_password: false,

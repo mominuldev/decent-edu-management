@@ -19,6 +19,7 @@ use App\Models\Fees\FeeSubHead;
 use App\Models\Fees\StudentFee;
 use App\Models\Organization;
 use App\Models\Portal\PortalAccount;
+use App\Models\Portal\PortalUser;
 use App\Models\Students\Enrollment;
 use App\Models\Students\Student;
 use App\Models\User;
@@ -60,7 +61,7 @@ class PortalIsolationTest extends TestCase
 
     private Student $bilal;    // someone else's child, same branch
 
-    private User $guardian;
+    private PortalUser $guardian;
 
     private ClassConfig $classConfig;
 
@@ -85,7 +86,7 @@ class PortalIsolationTest extends TestCase
         $this->ana = $this->makeStudent('STU-ANA', 'Ana');
         $this->bilal = $this->makeStudent('STU-BILAL', 'Bilal');
 
-        $this->guardian = $this->makePortalUser('guardian@test.local', $this->ana);
+        $this->guardian = $this->makePortalUser('guardian', $this->ana);
     }
 
     private function makeStudent(string $uid, string $name): Student
@@ -103,26 +104,32 @@ class PortalIsolationTest extends TestCase
         return $student;
     }
 
-    private function makePortalUser(string $email, Student ...$students): User
+    private function makePortalUser(string $username, Student ...$students): PortalUser
     {
-        Permission::firstOrCreate(['name' => 'portal.access', 'guard_name' => 'web']);
-        $role = Role::firstOrCreate(['name' => 'Guardian', 'guard_name' => 'web']);
-        $role->syncPermissions(['portal.access']);
-
-        $user = User::factory()->create(['email' => $email, 'password' => Hash::make('password')]);
-        $this->branch->users()->attach($user->id, ['is_default' => true]);
-
-        app(PermissionRegistrar::class)->setPermissionsTeamId($this->branch->id);
-        $user->assignRole($role);
+        $user = PortalUser::create([
+            'organization_id' => $this->branch->organization_id,
+            'branch_id' => $this->branch->id,
+            'type' => 'guardian',
+            'username' => $username,
+            'name' => 'Guardian',
+            'password' => Hash::make('password'),
+            'status' => true,
+        ]);
 
         foreach ($students as $student) {
             PortalAccount::create([
-                'branch_id' => $this->branch->id, 'user_id' => $user->id,
+                'branch_id' => $this->branch->id, 'portal_user_id' => $user->id,
                 'student_id' => $student->id, 'relation' => 'father', 'status' => true,
             ]);
         }
 
         return $user;
+    }
+
+    /** Portal logins authenticate on their own guard, never the staff one. */
+    private function actingAsGuardian(?PortalUser $user = null): self
+    {
+        return $this->actingAs($user ?? $this->guardian, 'portal');
     }
 
     private function giveBilalSomethingWorthStealing(): void
@@ -154,7 +161,7 @@ class PortalIsolationTest extends TestCase
     public function test_every_portal_endpoint_refuses_another_students_id(): void
     {
         $this->giveBilalSomethingWorthStealing();
-        $this->actingAs($this->guardian);
+        $this->actingAsGuardian();
 
         foreach (self::READ_ENDPOINTS as $endpoint) {
             $this->getJson($endpoint.'?student_id='.$this->bilal->id)
@@ -165,7 +172,7 @@ class PortalIsolationTest extends TestCase
     public function test_portal_responses_never_contain_another_students_data(): void
     {
         $this->giveBilalSomethingWorthStealing();
-        $this->actingAs($this->guardian);
+        $this->actingAsGuardian();
 
         foreach (self::READ_ENDPOINTS as $endpoint) {
             $body = $this->getJson($endpoint)->assertStatus(200)->getContent();
@@ -204,7 +211,7 @@ class PortalIsolationTest extends TestCase
             'is_pass' => true, 'is_absent' => false, 'processed_at' => now(),
         ]);
 
-        $this->actingAs($this->guardian);
+        $this->actingAsGuardian();
 
         $this->getJson("/api/v1/portal/results/{$exam->id}")
             ->assertStatus(200)
@@ -219,7 +226,7 @@ class PortalIsolationTest extends TestCase
     public function test_a_result_belonging_to_another_student_is_not_readable_by_exam_id(): void
     {
         $this->giveBilalSomethingWorthStealing();
-        $this->actingAs($this->guardian);
+        $this->actingAsGuardian();
 
         $examId = StudentExamSummary::withoutBranchScope()->where('student_id', $this->bilal->id)->value('exam_id');
 
@@ -230,7 +237,7 @@ class PortalIsolationTest extends TestCase
     public function test_a_payment_cannot_be_started_against_another_students_fee(): void
     {
         $this->giveBilalSomethingWorthStealing();
-        $this->actingAs($this->guardian);
+        $this->actingAsGuardian();
 
         $bilalsFee = StudentFee::withoutBranchScope()->where('student_id', $this->bilal->id)->firstOrFail();
 
@@ -244,9 +251,9 @@ class PortalIsolationTest extends TestCase
 
     public function test_a_login_with_no_portal_account_is_refused(): void
     {
-        $stranger = $this->makePortalUser('stranger@test.local');   // role, but no linked student
+        $stranger = $this->makePortalUser('stranger');   // a login, but no linked student
 
-        $this->actingAs($stranger);
+        $this->actingAsGuardian($stranger);
 
         $this->getJson('/api/v1/portal/profile')->assertStatus(403);
     }
@@ -274,7 +281,7 @@ class PortalIsolationTest extends TestCase
      */
     public function test_a_guardian_cannot_reach_the_staff_surface(): void
     {
-        $this->actingAs($this->guardian);
+        $this->actingAsGuardian();
 
         foreach ([
             '/api/v1/dashboard',          // branch-wide counts and today's collection
@@ -287,22 +294,42 @@ class PortalIsolationTest extends TestCase
         }
     }
 
-    /** A teacher whose child attends the school is both, and keeps their staff access. */
-    public function test_a_staff_member_who_is_also_a_guardian_keeps_staff_access(): void
+    /**
+     * A teacher whose child attends the school is two accounts now, not one wearing two hats:
+     * their staff login for work, a portal login for their child. Each reaches its own surface and
+     * neither reaches the other's — which is the whole point of the separate table.
+     */
+    public function test_a_teachers_staff_login_keeps_the_staff_surface_and_not_the_portal(): void
+    {
+        $this->actingAs($this->makeTeacher());
+
+        $this->getJson('/api/v1/dashboard')->assertStatus(200);
+        $this->getJson('/api/v1/portal/profile')->assertStatus(403);
+    }
+
+    public function test_a_teachers_portal_login_reads_their_child_and_nothing_else(): void
+    {
+        $this->makeTeacher();
+
+        $this->actingAsGuardian($this->makePortalUser('teacher-parent', $this->ana));
+
+        $this->getJson('/api/v1/portal/profile')->assertStatus(200)->assertJsonPath('data.student.name', 'Ana');
+        $this->getJson('/api/v1/dashboard')->assertStatus(403);
+    }
+
+    private function makeTeacher(): User
     {
         app(PermissionRegistrar::class)->setPermissionsTeamId($this->branch->id);
         Permission::firstOrCreate(['name' => 'students.manage', 'guard_name' => 'web']);
 
         $teacherRole = Role::firstOrCreate(['name' => 'Teacher', 'guard_name' => 'web']);
-        $teacherRole->syncPermissions(['students.manage', 'portal.access']);
+        $teacherRole->syncPermissions(['students.manage']);
 
-        $this->guardian->syncRoles([$teacherRole]);
+        $staff = User::factory()->create(['email' => 'teacher@test.local']);
+        $this->branch->users()->attach($staff->id, ['is_default' => true]);
+        $staff->assignRole($teacherRole);
 
-        $this->actingAs($this->guardian);
-
-        $this->getJson('/api/v1/dashboard')->assertStatus(200);
-        // …and the portal still works for their own child.
-        $this->getJson('/api/v1/portal/profile')->assertStatus(200)->assertJsonPath('data.student.name', 'Ana');
+        return $staff;
     }
 
     public function test_the_portal_is_closed_to_anonymous_requests(): void
@@ -319,22 +346,24 @@ class PortalIsolationTest extends TestCase
             'organization_id' => $this->branch->organization_id, 'name' => 'Second', 'code' => 'SEC',
         ]);
 
-        $user = User::factory()->create();
-        $otherBranch->users()->attach($user->id, ['is_default' => true]);
-        app(PermissionRegistrar::class)->setPermissionsTeamId($otherBranch->id);
-        Permission::firstOrCreate(['name' => 'portal.access', 'guard_name' => 'web']);
-        $role = Role::firstOrCreate(['name' => 'Guardian', 'guard_name' => 'web']);
-        $role->syncPermissions(['portal.access']);
-        $user->assignRole($role);
+        $user = PortalUser::create([
+            'organization_id' => $otherBranch->organization_id,
+            'branch_id' => $otherBranch->id,
+            'type' => 'guardian',
+            'username' => 'other-branch-parent',
+            'name' => 'Guardian',
+            'password' => Hash::make('password'),
+            'status' => true,
+        ]);
 
         // A row pointing at Ana, but stamped with the other branch — the shape a mistake or an
         // injected row would take.
         PortalAccount::withoutBranchScope()->create([
-            'branch_id' => $otherBranch->id, 'user_id' => $user->id,
+            'branch_id' => $otherBranch->id, 'portal_user_id' => $user->id,
             'student_id' => $this->ana->id, 'relation' => 'father', 'status' => true,
         ]);
 
-        $this->actingAs($user);
+        $this->actingAsGuardian($user);
 
         // Branch context is the other branch, so Ana's records are invisible: no student to read.
         $this->getJson('/api/v1/portal/profile')->assertStatus(404);
@@ -352,7 +381,7 @@ class PortalIsolationTest extends TestCase
             'fee_sub_head_id' => $subHead->id, 'academic_year_id' => $this->year->id, 'payable_amount' => 1200,
         ]);
 
-        $this->actingAs($this->guardian);
+        $this->actingAsGuardian();
 
         $this->getJson('/api/v1/portal/profile')
             ->assertStatus(200)
@@ -374,7 +403,7 @@ class PortalIsolationTest extends TestCase
             'gpa' => 4, 'is_pass' => true, 'processed_at' => null,
         ]);
 
-        $this->actingAs($this->guardian);
+        $this->actingAsGuardian();
 
         $this->getJson('/api/v1/portal/results')->assertStatus(200)->assertJsonCount(0, 'data');
         $this->getJson("/api/v1/portal/results/{$exam->id}")->assertStatus(404);
@@ -385,11 +414,11 @@ class PortalIsolationTest extends TestCase
     {
         $second = $this->makeStudent('STU-ZARA', 'Zara');
         PortalAccount::create([
-            'branch_id' => $this->branch->id, 'user_id' => $this->guardian->id,
+            'branch_id' => $this->branch->id, 'portal_user_id' => $this->guardian->id,
             'student_id' => $second->id, 'relation' => 'father', 'status' => true,
         ]);
 
-        $this->actingAs($this->guardian);
+        $this->actingAsGuardian();
 
         $this->getJson('/api/v1/portal/profile')
             ->assertStatus(200)
@@ -404,9 +433,9 @@ class PortalIsolationTest extends TestCase
     /** Revoking access closes the door immediately, without deleting the login. */
     public function test_a_deactivated_link_loses_access(): void
     {
-        PortalAccount::withoutBranchScope()->where('user_id', $this->guardian->id)->update(['status' => false]);
+        PortalAccount::withoutBranchScope()->where('portal_user_id', $this->guardian->id)->update(['status' => false]);
 
-        $this->actingAs($this->guardian);
+        $this->actingAsGuardian();
 
         $this->getJson('/api/v1/portal/profile')->assertStatus(403);
     }

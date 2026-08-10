@@ -9,9 +9,13 @@ export interface BranchLite {
 export interface AuthUser {
     id: number;
     name: string;
-    email: string;
+    /** Portal logins sign in with this; staff sign in with their email and have none. */
+    username: string | null;
+    email: string | null;
     phone: string | null;
     avatar_path: string | null;
+    /** Which table this session authenticated against. */
+    type: 'staff' | 'student' | 'guardian';
     role: string | null;
     is_super_admin: boolean;
     must_reset_password: boolean;

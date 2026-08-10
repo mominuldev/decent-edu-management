@@ -7,7 +7,8 @@ type Status = 'loading' | 'authed' | 'guest';
 interface AuthCtx {
     status: Status;
     session: Session | null;
-    login: (email: string, password: string, remember: boolean) => Promise<void>;
+    /** A staff email address or a student/guardian username. */
+    login: (identifier: string, password: string, remember: boolean) => Promise<void>;
     logout: () => Promise<void>;
     switchBranch: (branchId: number) => Promise<void>;
     refresh: () => Promise<void>;
@@ -27,8 +28,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             .catch(() => { setSession(null); setStatus('guest'); });
     }, []);
 
-    const login = useCallback(async (email: string, password: string, remember: boolean) => {
-        const s = await authApi.login(email, password, remember);
+    const login = useCallback(async (identifier: string, password: string, remember: boolean) => {
+        const s = await authApi.login(identifier, password, remember);
         setSession(s);
         setStatus('authed');
     }, []);

@@ -11121,8 +11121,7 @@
                                 "portal",
                                 "attendance"
                             ]
-                        },
-                        "description": "Requires the `portal.access` permission."
+                        }
                     }
                 },
                 {
@@ -11146,8 +11145,7 @@
                                 "portal",
                                 "calendar"
                             ]
-                        },
-                        "description": "Requires the `portal.access` permission."
+                        }
                     }
                 },
                 {
@@ -11172,8 +11170,7 @@
                                 "fees",
                                 "collections"
                             ]
-                        },
-                        "description": "Requires the `portal.access` permission."
+                        }
                     }
                 },
                 {
@@ -11198,8 +11195,7 @@
                                 "fees",
                                 "dues"
                             ]
-                        },
-                        "description": "Requires the `portal.access` permission."
+                        }
                     }
                 },
                 {
@@ -11228,8 +11224,7 @@
                                 "fees",
                                 "pay"
                             ]
-                        },
-                        "description": "Requires the `portal.access` permission."
+                        }
                     }
                 },
                 {
@@ -11254,8 +11249,7 @@
                                 "fees",
                                 "payments"
                             ]
-                        },
-                        "description": "Requires the `portal.access` permission."
+                        }
                     }
                 },
                 {
@@ -11279,8 +11273,7 @@
                                 "portal",
                                 "notices"
                             ]
-                        },
-                        "description": "Requires the `portal.access` permission."
+                        }
                     }
                 },
                 {
@@ -11304,8 +11297,7 @@
                                 "portal",
                                 "profile"
                             ]
-                        },
-                        "description": "Requires the `portal.access` permission."
+                        }
                     }
                 },
                 {
@@ -11329,8 +11321,7 @@
                                 "portal",
                                 "results"
                             ]
-                        },
-                        "description": "Requires the `portal.access` permission."
+                        }
                     }
                 },
                 {
@@ -11355,8 +11346,7 @@
                                 "results",
                                 "{{examId}}"
                             ]
-                        },
-                        "description": "Requires the `portal.access` permission."
+                        }
                     }
                 },
                 {
@@ -11380,8 +11370,7 @@
                                 "portal",
                                 "routine"
                             ]
-                        },
-                        "description": "Requires the `portal.access` permission."
+                        }
                     }
                 }
             ]
@@ -11436,6 +11425,35 @@
                                 "api",
                                 "v1",
                                 "portal-accounts"
+                            ]
+                        },
+                        "description": "Requires the `students.manage` permission."
+                    }
+                },
+                {
+                    "name": "Link \u2014 Portal Accounts Link",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/portal-accounts/link",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "portal-accounts",
+                                "link"
                             ]
                         },
                         "description": "Requires the `students.manage` permission."

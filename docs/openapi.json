@@ -19406,9 +19406,6 @@
                     },
                     "401": {
                         "description": "Unauthenticated"
-                    },
-                    "403": {
-                        "description": "Missing permission"
                     }
                 },
                 "security": [
@@ -19418,8 +19415,7 @@
                     {
                         "cookieAuth": []
                     }
-                ],
-                "description": "Requires the `portal.access` permission."
+                ]
             }
         },
         "/api/v1/portal/calendar": {
@@ -19452,9 +19448,6 @@
                     },
                     "401": {
                         "description": "Unauthenticated"
-                    },
-                    "403": {
-                        "description": "Missing permission"
                     }
                 },
                 "security": [
@@ -19464,8 +19457,7 @@
                     {
                         "cookieAuth": []
                     }
-                ],
-                "description": "Requires the `portal.access` permission."
+                ]
             }
         },
         "/api/v1/portal/fees/collections": {
@@ -19498,9 +19490,6 @@
                     },
                     "401": {
                         "description": "Unauthenticated"
-                    },
-                    "403": {
-                        "description": "Missing permission"
                     }
                 },
                 "security": [
@@ -19510,8 +19499,7 @@
                     {
                         "cookieAuth": []
                     }
-                ],
-                "description": "Requires the `portal.access` permission."
+                ]
             }
         },
         "/api/v1/portal/fees/dues": {
@@ -19544,9 +19532,6 @@
                     },
                     "401": {
                         "description": "Unauthenticated"
-                    },
-                    "403": {
-                        "description": "Missing permission"
                     }
                 },
                 "security": [
@@ -19556,8 +19541,7 @@
                     {
                         "cookieAuth": []
                     }
-                ],
-                "description": "Requires the `portal.access` permission."
+                ]
             }
         },
         "/api/v1/portal/fees/pay": {
@@ -19590,9 +19574,6 @@
                     },
                     "401": {
                         "description": "Unauthenticated"
-                    },
-                    "403": {
-                        "description": "Missing permission"
                     }
                 },
                 "security": [
@@ -19602,8 +19583,7 @@
                     {
                         "cookieAuth": []
                     }
-                ],
-                "description": "Requires the `portal.access` permission."
+                ]
             }
         },
         "/api/v1/portal/fees/payments": {
@@ -19636,9 +19616,6 @@
                     },
                     "401": {
                         "description": "Unauthenticated"
-                    },
-                    "403": {
-                        "description": "Missing permission"
                     }
                 },
                 "security": [
@@ -19648,8 +19625,7 @@
                     {
                         "cookieAuth": []
                     }
-                ],
-                "description": "Requires the `portal.access` permission."
+                ]
             }
         },
         "/api/v1/portal/notices": {
@@ -19682,9 +19658,6 @@
                     },
                     "401": {
                         "description": "Unauthenticated"
-                    },
-                    "403": {
-                        "description": "Missing permission"
                     }
                 },
                 "security": [
@@ -19694,8 +19667,7 @@
                     {
                         "cookieAuth": []
                     }
-                ],
-                "description": "Requires the `portal.access` permission."
+                ]
             }
         },
         "/api/v1/portal/profile": {
@@ -19728,9 +19700,6 @@
                     },
                     "401": {
                         "description": "Unauthenticated"
-                    },
-                    "403": {
-                        "description": "Missing permission"
                     }
                 },
                 "security": [
@@ -19740,8 +19709,7 @@
                     {
                         "cookieAuth": []
                     }
-                ],
-                "description": "Requires the `portal.access` permission."
+                ]
             }
         },
         "/api/v1/portal/results": {
@@ -19774,9 +19742,6 @@
                     },
                     "401": {
                         "description": "Unauthenticated"
-                    },
-                    "403": {
-                        "description": "Missing permission"
                     }
                 },
                 "security": [
@@ -19786,8 +19751,7 @@
                     {
                         "cookieAuth": []
                     }
-                ],
-                "description": "Requires the `portal.access` permission."
+                ]
             }
         },
         "/api/v1/portal/results/{examId}": {
@@ -19820,9 +19784,6 @@
                     },
                     "401": {
                         "description": "Unauthenticated"
-                    },
-                    "403": {
-                        "description": "Missing permission"
                     }
                 },
                 "parameters": [
@@ -19842,8 +19803,7 @@
                     {
                         "cookieAuth": []
                     }
-                ],
-                "description": "Requires the `portal.access` permission."
+                ]
             }
         },
         "/api/v1/portal/routine": {
@@ -19876,9 +19836,6 @@
                     },
                     "401": {
                         "description": "Unauthenticated"
-                    },
-                    "403": {
-                        "description": "Missing permission"
                     }
                 },
                 "security": [
@@ -19888,8 +19845,7 @@
                     {
                         "cookieAuth": []
                     }
-                ],
-                "description": "Requires the `portal.access` permission."
+                ]
             }
         },
         "/api/v1/portal-accounts": {
@@ -19943,6 +19899,52 @@
                 ],
                 "summary": "Store \u2014 Portal Accounts",
                 "operationId": "postApiV1PortalAccounts",
+                "responses": {
+                    "200": {
+                        "description": "Success envelope",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Success"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Missing permission"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "description": "Requires the `students.manage` permission."
+            }
+        },
+        "/api/v1/portal-accounts/link": {
+            "post": {
+                "tags": [
+                    "Portal Accounts"
+                ],
+                "summary": "Link \u2014 Portal Accounts Link",
+                "operationId": "postApiV1PortalAccountsLink",
                 "responses": {
                     "200": {
                         "description": "Success envelope",

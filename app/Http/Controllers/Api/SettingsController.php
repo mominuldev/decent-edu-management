@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\Hr\Employee;
+use App\Models\Portal\PortalUser;
 use App\Models\Students\Student;
 use App\Models\User;
 use App\Support\ApiResponse;
@@ -207,12 +208,26 @@ class SettingsController extends Controller
     {
         $user = $request->user();
 
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
-            'phone' => ['nullable', 'string', 'max:50'],
-            'avatar_path' => ['nullable', 'string', 'max:255'],
-        ]);
+        // Shared by staff and portal logins, whose identity columns differ: a parent's email is
+        // optional (they sign in with a username) and unique only within their organisation.
+        $data = $user instanceof PortalUser
+            ? $request->validate([
+                'name' => ['required', 'string', 'max:255'],
+                'email' => [
+                    'nullable', 'email', 'max:190',
+                    Rule::unique('portal_users', 'email')
+                        ->where('organization_id', $user->organization_id)
+                        ->ignore($user->id),
+                ],
+                'phone' => ['nullable', 'string', 'max:50'],
+                'avatar_path' => ['nullable', 'string', 'max:255'],
+            ])
+            : $request->validate([
+                'name' => ['required', 'string', 'max:255'],
+                'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
+                'phone' => ['nullable', 'string', 'max:50'],
+                'avatar_path' => ['nullable', 'string', 'max:255'],
+            ]);
 
         $user->update($data);
 

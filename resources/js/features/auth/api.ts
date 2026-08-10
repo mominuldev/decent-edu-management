@@ -1,9 +1,14 @@
 import { api, csrf } from '@/lib/api';
 import type { Session } from './types';
 
-export async function login(email: string, password: string, remember: boolean): Promise<Session> {
+/**
+ * `login` carries either a staff email address or a student/guardian username — the server decides
+ * which of the two tables it belongs to. Sent under its own key rather than `email` so validation
+ * errors come back against the field the form actually shows.
+ */
+export async function login(login: string, password: string, remember: boolean): Promise<Session> {
     await csrf();
-    const { data } = await api.post('/api/v1/auth/login', { email, password, remember });
+    const { data } = await api.post('/api/v1/auth/login', { login, password, remember });
     return data.data as Session;
 }
 

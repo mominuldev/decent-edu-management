@@ -16,12 +16,9 @@ class BranchController extends Controller
     {
         $data = $request->validate(['branch_id' => ['required', 'integer']]);
 
-        $belongs = $request->user()->branches()
-            ->where('branches.id', $data['branch_id'])
-            ->where('branches.status', true)
-            ->exists();
-
-        if (! $belongs) {
+        // A portal login belongs to exactly one branch, so this is a no-op for it at best and a
+        // rejection at worst — either way the membership check is the same question.
+        if (! $request->user()->canAccessBranch((int) $data['branch_id'])) {
             throw ValidationException::withMessages([
                 'branch_id' => ['You do not have access to this branch.'],
             ]);

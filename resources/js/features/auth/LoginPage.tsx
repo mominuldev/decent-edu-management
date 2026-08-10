@@ -14,7 +14,9 @@ const pillars = [
 export default function LoginPage() {
     const { login } = useAuth();
     const navigate = useNavigate();
-    const [email, setEmail] = useState('demo@decentedu.test');
+    // One field for both populations: staff type an email, a student or guardian types the
+    // username the office gave them. Which table it belongs to is the server's problem.
+    const [identifier, setIdentifier] = useState('demo@decentedu.test');
     const [password, setPassword] = useState('password');
     const [remember, setRemember] = useState(true);
     const [show, setShow] = useState(false);
@@ -26,7 +28,7 @@ export default function LoginPage() {
         e.preventDefault();
         setBusy(true); setError(null); setFieldErr({});
         try {
-            await login(email, password, remember);
+            await login(identifier, password, remember);
             navigate('/', { replace: true });
         } catch (err) {
             const apiErr = toApiError(err);
@@ -90,7 +92,9 @@ export default function LoginPage() {
                     </div>
 
                     <h2 className="font-display text-[26px] font-bold tracking-tight text-fg">Welcome back</h2>
-                    <p className="mt-1.5 text-[14px] text-muted">Sign in to your school registry.</p>
+                    <p className="mt-1.5 text-[14px] text-muted">
+                        Staff sign in with their email; students and guardians with their username.
+                    </p>
 
                     {error && (
                         <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[13px] text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300">
@@ -100,13 +104,13 @@ export default function LoginPage() {
                     )}
 
                     <form onSubmit={onSubmit} className="mt-6 space-y-4">
-                        <Field label="Email" htmlFor="email" error={fieldErr.email?.[0]}>
+                        <Field label="Email or username" htmlFor="login" error={fieldErr.login?.[0] ?? fieldErr.email?.[0]}>
                             <input
-                                id="email"
-                                type="email" value={email} onChange={(e) => setEmail(e.target.value)}
-                                autoComplete="email" required autoFocus
-                                className={inputCls(!!fieldErr.email)}
-                                placeholder="you@school.edu"
+                                id="login"
+                                type="text" value={identifier} onChange={(e) => setIdentifier(e.target.value)}
+                                autoComplete="username" required autoFocus
+                                className={inputCls(!!(fieldErr.login ?? fieldErr.email))}
+                                placeholder="you@school.edu or 01712345678"
                             />
                         </Field>
 
@@ -154,6 +158,7 @@ export default function LoginPage() {
 
                     <p className="mt-8 text-center text-[12px] text-faint">
                         Demo credentials are pre-filled · <span className="font-mono">demo@decentedu.test</span>
+                        <br />Guardian portal · <span className="font-mono">guardian</span>
                     </p>
                 </div>
             </div>

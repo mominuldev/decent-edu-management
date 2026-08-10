@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\User;
+use App\Contracts\HasBranchAccess;
 use App\Support\BranchContext;
 use Closure;
 use Illuminate\Http\Request;
@@ -58,7 +58,7 @@ class EnsureBranchContext
                         $branchId = $session->get('active_branch_id');
 
                         // Drop a stale/foreign branch id.
-                        if ($branchId && ! $user->branches()->where('branches.id', $branchId)->where('branches.status', true)->exists()) {
+                        if ($branchId && ! $user->canAccessBranch((int) $branchId)) {
                             $branchId = null;
                             $session->forget('active_branch_id');
                         }
@@ -103,7 +103,7 @@ class EnsureBranchContext
      * through to the normal resolution rather than erroring, so a stale value on
      * a client cannot lock someone out of the application.
      */
-    private function requestedBranch(Request $request, User $user): ?int
+    private function requestedBranch(Request $request, HasBranchAccess $user): ?int
     {
         $requested = $request->header('X-Branch-Id');
 
@@ -111,11 +111,6 @@ class EnsureBranchContext
             return null;
         }
 
-        $belongs = $user->branches()
-            ->where('branches.id', (int) $requested)
-            ->where('branches.status', true)
-            ->exists();
-
-        return $belongs ? (int) $requested : null;
+        return $user->canAccessBranch((int) $requested) ? (int) $requested : null;
     }
 }

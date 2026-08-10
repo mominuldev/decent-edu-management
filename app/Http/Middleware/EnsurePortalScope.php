@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Portal\PortalAccount;
+use App\Models\Portal\PortalUser;
 use App\Support\PortalContext;
 use Closure;
 use Illuminate\Http\Request;
@@ -16,6 +17,9 @@ use Symfony\Component\HttpFoundation\Response;
  * guardian can switch between their children, but it is matched against that user's own rows and
  * rejected otherwise; it never reaches a query directly.
  *
+ * The account must be a PortalUser: staff have no rows here, and letting an administrator through
+ * this door would hand them a surface with no branch or permission checks on it.
+ *
  * Runs after `branch`, so the account rows are already branch-scoped: a link in another branch is
  * invisible here even if the same person has one.
  */
@@ -26,9 +30,11 @@ class EnsurePortalScope
         $user = $request->user();
 
         abort_unless($user, 401, 'Unauthenticated.');
+        abort_unless($user instanceof PortalUser, 403, 'This is not a student portal login.');
+        abort_unless($user->status, 403, 'This account is disabled.');
 
         $accounts = PortalAccount::with(['student:id,name,student_uid,photo_path'])
-            ->where('user_id', $user->id)
+            ->where('portal_user_id', $user->id)
             ->where('status', true)
             ->orderBy('id')
             ->get();

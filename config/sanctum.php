@@ -37,7 +37,9 @@ return [
     |
     */
 
-    'guard' => ['web'],
+    // Both populations sign in through the same endpoint and get the same cookie session; which
+    // guard holds it is what distinguishes a member of staff from a parent.
+    'guard' => ['web', 'portal'],
 
     /*
     |--------------------------------------------------------------------------

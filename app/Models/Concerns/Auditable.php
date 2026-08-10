@@ -3,6 +3,7 @@
 namespace App\Models\Concerns;
 
 use App\Models\AuditLog;
+use App\Models\User;
 use App\Support\BranchContext;
 use Illuminate\Database\Eloquent\Model;
 
@@ -43,9 +44,13 @@ trait Auditable
 
     private static function recordAudit(Model $model, string $action, ?array $before, ?array $after): void
     {
+        // audit_logs.user_id points at staff. A portal login is a different table entirely, so a
+        // request authenticated as one records no actor rather than an id from the wrong table.
+        $actor = auth()->user();
+
         AuditLog::create([
             'branch_id' => $model->branch_id ?? app(BranchContext::class)->id(),
-            'user_id' => auth()->id(),
+            'user_id' => $actor instanceof User ? $actor->getKey() : null,
             'auditable_type' => $model->getMorphClass(),
             'auditable_id' => $model->getKey(),
             'action' => $action,

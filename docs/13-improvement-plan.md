@@ -421,6 +421,39 @@ attendance or documents through any endpoint or parameter.
 > The general lesson: a new *class* of account invalidates every "any authenticated user may…"
 > decision made before it existed. Introducing one means auditing those, not only the new surface.
 
+> **Superseded: families now have their own table.** The two paragraphs above describe portal
+> logins as `users` rows held harmless by a permission check. They are now `portal_users` rows
+> behind their own `portal` guard, and `EnsureStaffAccess` asks which table the request
+> authenticated against rather than counting permissions. The `Guardian` role and the
+> `portal.access` permission are gone.
+>
+> The reason is the leak above. Keeping families in `users` meant every staff endpoint was safe
+> only for as long as someone remembered to gate it, and that memory had already failed once. With
+> a separate guard, `$request->user()` on a staff route is a `User` or the request is refused —
+> a property no future endpoint can forget to declare.
+>
+> **One table for both students and guardians**, told apart by `type`: they are the same kind of
+> thing here — a person who may read one child's record — and differ only in which `relation` their
+> `portal_accounts` rows carry (`self` for a student's own login). `portal_accounts` is unchanged
+> apart from `user_id` → `portal_user_id`, so the authorisation story above still holds exactly.
+>
+> **Login is by `username`, not email.** Most students and many parents have no email address, so
+> the identifier is a username — defaulted to the student's UID for their own login and the
+> guardian's mobile number for theirs — with email optional and usable as an alternative. One
+> endpoint serves both populations (`App\Support\Auth\Credentials` decides which table a typed
+> credential belongs to), so there is still one login form and one lockout.
+>
+> Consequences worth knowing: a `portal_users` row names its single branch directly, so the portal
+> needs no `branch_user` pivot; `device_tokens` became polymorphic, because a handset now belongs
+> to either population; `auth/sessions` is staff-only, since the `sessions` table keys on the
+> default guard's id; and a teacher whose child attends the school has **two** accounts now rather
+> than one wearing two hats. There is no password-reset email for a portal login — most have no
+> address — so a forgotten password is reset at the office counter.
+>
+> `PortalUserMigrationTest` runs the data migration against the old shape on purpose: an empty
+> `portal_accounts` table has nothing to move, so the branch that matters most to a live
+> installation is the one a fresh test database would otherwise skip.
+
 ---
 
 ### W10 · AI assistant  <sub>missing</sub>

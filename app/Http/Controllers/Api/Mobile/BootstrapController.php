@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Academic\AcademicYear;
 use App\Models\Payments\PaymentGatewayConfig;
 use App\Models\Portal\PortalAccount;
+use App\Models\Portal\PortalUser;
 use App\Support\ApiResponse;
 use App\Support\AuthPayload;
 use App\Support\BranchContext;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -29,7 +31,7 @@ class BootstrapController extends Controller
         return ApiResponse::success([
             ...AuthPayload::for($user, $request),
             'academic_year' => $this->currentYear($branchId),
-            'features' => $this->features($branchId, $user->id),
+            'features' => $this->features($branchId, $user),
             'server_time' => now()->toIso8601String(),
             'api_version' => 'v1',
         ], 'Bootstrap retrieved.');
@@ -47,7 +49,7 @@ class BootstrapController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function features(?int $branchId, int $userId): array
+    private function features(?int $branchId, Authenticatable $user): array
     {
         if ($branchId === null) {
             return [];
@@ -60,8 +62,9 @@ class BootstrapController extends Controller
                 ->orderBy('provider')
                 ->pluck('provider')
                 ->all(),
-            // Present for guardian logins; absent for staff.
-            'portal' => PortalAccount::where('user_id', $userId)->where('status', true)->exists(),
+            // Present for student/guardian logins; absent for staff, who are not in that table.
+            'portal' => $user instanceof PortalUser
+                && PortalAccount::where('portal_user_id', $user->id)->where('status', true)->exists(),
             'assistant' => filled(config('ai.key')),
             'sms' => filled(config('sms.unit_cost')),
         ];

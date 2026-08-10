@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Api\Mobile;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
+use App\Models\Portal\PortalUser;
 use App\Support\ApiResponse;
+use App\Support\Auth\Credentials;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
@@ -25,34 +25,44 @@ class TokenController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'email' => ['required', 'email'],
+            // Staff type an email; a student or guardian types their username. Same field, same
+            // resolution order as the cookie login — see App\Support\Auth\Credentials.
+            'login' => ['required_without:email', 'string', 'max:190'],
+            'email' => ['required_without:login', 'string', 'max:190'],
             'password' => ['required', 'string'],
             'device_name' => ['required', 'string', 'max:120'],
         ]);
 
+        $identifier = trim((string) ($data['login'] ?? $data['email']));
+        $field = isset($data['login']) ? 'login' : 'email';
+
         // Same key shape and backoff as the cookie login, so a token endpoint
         // can't be used to sidestep the lockout on the web one.
-        $key = 'login:'.strtolower($data['email']).'|'.$request->ip();
+        $key = 'login:'.strtolower($identifier).'|'.$request->ip();
 
         if (RateLimiter::tooManyAttempts($key, 5)) {
             throw ValidationException::withMessages([
-                'email' => ['Too many attempts. Try again in '.RateLimiter::availableIn($key).'s.'],
+                $field => ['Too many attempts. Try again in '.RateLimiter::availableIn($key).'s.'],
             ]);
         }
 
-        $user = User::where('email', $data['email'])->first();
+        $user = Credentials::match($identifier, $data['password']);
 
-        if (! $user || ! Hash::check($data['password'], $user->password)) {
+        if (! $user) {
             $decay = min(30 * 2 ** RateLimiter::attempts($key), 900);
             RateLimiter::hit($key, $decay);
 
-            throw ValidationException::withMessages(['email' => ['These credentials do not match our records.']]);
+            throw ValidationException::withMessages([$field => ['These credentials do not match our records.']]);
         }
 
         RateLimiter::clear($key);
 
         if (! $user->status) {
-            throw ValidationException::withMessages(['email' => ['This account is disabled.']]);
+            throw ValidationException::withMessages([$field => ['This account is disabled.']]);
+        }
+
+        if ($user instanceof PortalUser) {
+            $user->forceFill(['last_login_at' => now()])->saveQuietly();
         }
 
         // One token per device name: signing in again on the same handset

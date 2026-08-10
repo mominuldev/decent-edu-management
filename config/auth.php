@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Portal\PortalUser;
 use App\Models\User;
 
 return [
@@ -42,6 +43,14 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // Students and guardians. A separate guard over a separate table, so a request
+        // authenticated here can never resolve to a member of staff — the isolation is structural
+        // rather than a permission check every new endpoint has to remember to make.
+        'portal' => [
+            'driver' => 'session',
+            'provider' => 'portal_users',
+        ],
     ],
 
     /*
@@ -65,6 +74,11 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
+        ],
+
+        'portal_users' => [
+            'driver' => 'eloquent',
+            'model' => PortalUser::class,
         ],
 
         // 'users' => [

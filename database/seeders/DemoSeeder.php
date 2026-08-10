@@ -52,8 +52,9 @@ class DemoSeeder extends Seeder
         });
 
         // Global role definitions (team_id null); assignments are per-branch below.
-        // "Guardian" is the portal role: one permission, no admin surface at all.
-        $roles = collect(['Super Admin', 'Admin', 'Accountant', 'Exam Controller', 'Teacher', 'Guardian'])
+        // No "Guardian" role: families live in portal_users behind their own guard, and hold no
+        // roles or permissions at all — what they may read is their portal_accounts rows.
+        $roles = collect(['Super Admin', 'Admin', 'Accountant', 'Exam Controller', 'Teacher'])
             ->mapWithKeys(fn (string $r) => [$r => Role::firstOrCreate(['name' => $r, 'guard_name' => 'web'])]);
 
         $this->seedPermissions($roles);
@@ -107,7 +108,7 @@ class DemoSeeder extends Seeder
         // Bangladesh national holidays, so every branch starts with a working calendar.
         $this->call(BangladeshHolidaySeeder::class);
 
-        // A guardian portal login and a simulated payment gateway.
+        // A guardian portal login (portal_users) and a simulated payment gateway.
         $this->call(PortalPaymentSeeder::class);
 
         // Public marketing-site pages + header menu mirroring the Next.js frontend routes.
@@ -130,20 +131,19 @@ class DemoSeeder extends Seeder
             'users.manage', 'audit.view', 'ai.use',
         ];
 
-        // Deliberately outside $all: portal.access is not a staff permission, and granting it to
-        // Admin along with everything else would make every administrator look like a guardian to
-        // AuthPayload and land them in the portal.
-        $portalPermission = 'portal.access';
+        collect($all)->each(fn (string $p) => Permission::firstOrCreate(['name' => $p, 'guard_name' => 'web']));
 
-        collect([...$all, $portalPermission])
-            ->each(fn (string $p) => Permission::firstOrCreate(['name' => $p, 'guard_name' => 'web']));
+        // The portal used to be gated by a `portal.access` permission on an ordinary user. It is
+        // now gated by which table the login is in, so the permission is removed rather than left
+        // lying around to be granted to an administrator by accident.
+        Permission::where('name', 'portal.access')->delete();
+        Role::where('name', 'Guardian')->delete();
 
         $grants = [
             'Admin' => $all,
             'Accountant' => ['fees.manage', 'accounting.manage', 'payroll.manage', 'reports.view', 'ai.use'],
             'Exam Controller' => ['examinations.manage', 'questions.manage', 'reports.view', 'ai.use'],
             'Teacher' => ['attendance.manage', 'routines.manage', 'examinations.manage', 'ai.use'],
-            'Guardian' => [$portalPermission],
         ];
 
         foreach ($grants as $roleName => $permissions) {

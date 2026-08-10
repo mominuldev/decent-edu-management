@@ -80,7 +80,18 @@ request bodies already in the collection are preserved). Run it after adding or 
 - **RBAC**: `spatie/laravel-permission` with branch-scoped roles via the "teams" feature (team id = active
   branch id, wired in `EnsureBranchContext`). See `docs/05-multitenancy-and-rbac.md`.
 - **Auth**: Sanctum SPA cookie sessions (not tokens) — `csrf-cookie` then `auth/login`; see
-  `resources/js/lib/api.ts` for the client side (`withCredentials`, `withXSRFToken`).
+  `resources/js/lib/api.ts` for the client side (`withCredentials`, `withXSRFToken`). Mobile clients
+  swap the cookie for a bearer token at `auth/token`; same credentials, same lockout.
+  - **Two populations, two tables, two guards.** Staff are `users` on the `web` guard and sign in
+    with an email. Students and guardians are `portal_users` on the `portal` guard and sign in with
+    a `username` (most have no email), one table for both told apart by `type`. Both arrive through
+    the same `auth/login` — `App\Support\Auth\Credentials` decides which table a typed credential
+    belongs to, and is the only place that decision is made. `EnsureStaffAccess` (alias `staff`)
+    refuses anything that is not a `User`; `EnsurePortalScope` (alias `portal`) refuses anything
+    that is not a `PortalUser` and resolves which student it may read from `portal_accounts`.
+    Isolation is therefore structural, not a permission an endpoint must remember to check — see
+    the W9 note in `docs/13` for why it was changed. Anything a portal login may touch must handle
+    both classes (`avatar`, device tokens, profile updates); anything staff-only needs `staff`.
 - **API envelope**: every endpoint responds through `App\Support\ApiResponse::success()/error()`, giving a
   consistent `{ success, message, data, meta }` / `{ success:false, message, error_code, errors }` shape.
   Use it rather than raw `response()->json()`.

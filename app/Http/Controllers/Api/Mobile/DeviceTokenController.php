@@ -26,11 +26,12 @@ class DeviceTokenController extends Controller
 
         // Re-registering the same install updates its row. A device that changed
         // hands must not keep delivering the previous owner's notices, so the
-        // user_id is overwritten rather than matched on.
+        // owner is overwritten rather than matched on.
         $device = DeviceToken::updateOrCreate(
             ['token_hash' => DeviceToken::hash($data['token'])],
             [
-                'user_id' => $request->user()->id,
+                'owner_type' => $request->user()->getMorphClass(),
+                'owner_id' => $request->user()->getKey(),
                 'token' => $data['token'],
                 'platform' => $data['platform'],
                 'device_name' => $data['device_name'] ?? null,
@@ -49,7 +50,7 @@ class DeviceTokenController extends Controller
     {
         $data = $request->validate(['token' => ['required', 'string', 'max:512']]);
 
-        DeviceToken::where('user_id', $request->user()->id)
+        DeviceToken::whereMorphedTo('owner', $request->user())
             ->where('token_hash', DeviceToken::hash($data['token']))
             ->delete();
 
@@ -59,7 +60,7 @@ class DeviceTokenController extends Controller
     public function index(Request $request): JsonResponse
     {
         return ApiResponse::success(
-            DeviceToken::where('user_id', $request->user()->id)->orderByDesc('last_seen_at')->get()
+            DeviceToken::whereMorphedTo('owner', $request->user())->orderByDesc('last_seen_at')->get()
                 ->map(fn (DeviceToken $d) => [
                     'id' => $d->id,
                     'platform' => $d->platform,

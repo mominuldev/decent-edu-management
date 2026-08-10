@@ -5,12 +5,10 @@ namespace Database\Seeders;
 use App\Models\Branch;
 use App\Models\Payments\PaymentGatewayConfig;
 use App\Models\Portal\PortalAccount;
+use App\Models\Portal\PortalUser;
 use App\Models\Students\Student;
-use App\Models\User;
 use App\Support\BranchContext;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
-use Spatie\Permission\PermissionRegistrar;
 
 /**
  * A working guardian login and an enabled (simulated) payment gateway, so `migrate:fresh --seed`
@@ -41,27 +39,44 @@ class PortalPaymentSeeder extends Seeder
             return;
         }
 
-        $guardian = User::firstOrCreate(
-            ['email' => 'guardian@decentedu.test'],
+        // A guardian and the student themselves — one table, two rows, distinguished by `type`.
+        $guardian = PortalUser::firstOrCreate(
+            ['organization_id' => $branch->organization_id, 'username' => 'guardian'],
             [
-                'organization_id' => $branch->organization_id,
+                'branch_id' => $branch->id,
+                'type' => 'guardian',
                 'name' => $student->fathers_name ?: 'Guardian',
-                'password' => Hash::make('password'),
+                'email' => 'guardian@decentedu.test',
+                'phone' => $student->father_mobile ?: $student->mobile,
+                'password' => 'password',
                 'status' => true,
+                'must_reset_password' => false,
             ],
         );
 
-        $guardian->branches()->syncWithoutDetaching([$branch->id => ['is_default' => true]]);
-
-        app(PermissionRegistrar::class)->setPermissionsTeamId($branch->id);
-        $guardian->unsetRelation('roles');
-        $guardian->syncRoles(['Guardian']);
+        $pupil = PortalUser::firstOrCreate(
+            ['organization_id' => $branch->organization_id, 'username' => $student->student_uid],
+            [
+                'branch_id' => $branch->id,
+                'type' => 'student',
+                'name' => $student->name,
+                'phone' => $student->mobile,
+                'password' => 'password',
+                'status' => true,
+                'must_reset_password' => false,
+            ],
+        );
 
         PortalAccount::firstOrCreate(
-            ['user_id' => $guardian->id, 'student_id' => $student->id],
+            ['portal_user_id' => $guardian->id, 'student_id' => $student->id],
             ['branch_id' => $branch->id, 'relation' => 'father', 'status' => true],
         );
 
-        $this->command?->info("Seeded portal login guardian@decentedu.test / password for {$student->name}");
+        PortalAccount::firstOrCreate(
+            ['portal_user_id' => $pupil->id, 'student_id' => $student->id],
+            ['branch_id' => $branch->id, 'relation' => 'self', 'status' => true],
+        );
+
+        $this->command?->info("Seeded portal logins 'guardian' and '{$student->student_uid}' / password for {$student->name}");
     }
 }

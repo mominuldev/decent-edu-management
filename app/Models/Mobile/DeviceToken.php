@@ -2,16 +2,15 @@
 
 namespace App\Models\Mobile;
 
-use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class DeviceToken extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['user_id', 'platform', 'token', 'token_hash', 'device_name', 'last_seen_at'];
+    protected $fillable = ['owner_type', 'owner_id', 'platform', 'token', 'token_hash', 'device_name', 'last_seen_at'];
 
     protected $hidden = ['token', 'token_hash'];
 
@@ -20,9 +19,10 @@ class DeviceToken extends Model
         return ['last_seen_at' => 'datetime'];
     }
 
-    public function user(): BelongsTo
+    /** Staff (`User`) or a family login (`PortalUser`) — a phone belongs to whoever holds it. */
+    public function owner(): MorphTo
     {
-        return $this->belongsTo(User::class);
+        return $this->morphTo();
     }
 
     /** Provider tokens run past MySQL's index key length, so the unique key is a hash of one. */

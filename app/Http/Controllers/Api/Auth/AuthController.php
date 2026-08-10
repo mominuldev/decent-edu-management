@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Api\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ChangePasswordRequest;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\Portal\PortalUser;
 use App\Models\User;
 use App\Support\ApiResponse;
+use App\Support\Auth\Credentials;
 use App\Support\AuthPayload;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,39 +22,55 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    /** Sanctum SPA cookie login. */
+    /**
+     * Sanctum SPA cookie login, for staff and for families alike.
+     *
+     * One form, one endpoint, one rate limiter: which of the two tables the credential belongs to
+     * decides which guard ends up holding the session, and nothing else about the request changes.
+     * Failure is reported identically either way, so this cannot be used to learn whether a given
+     * identifier is a member of staff, a parent, or nobody at all.
+     */
     public function login(LoginRequest $request): JsonResponse
     {
-        $key = 'login:'.strtolower($request->input('email')).'|'.$request->ip();
+        $identifier = $request->identifier();
+        $field = $request->identifierField();
+        $key = 'login:'.strtolower($identifier).'|'.$request->ip();
 
         if (RateLimiter::tooManyAttempts($key, 5)) {
             throw ValidationException::withMessages([
-                'email' => ['Too many attempts. Try again in '.RateLimiter::availableIn($key).'s.'],
+                $field => ['Too many attempts. Try again in '.RateLimiter::availableIn($key).'s.'],
             ]);
         }
 
-        if (! Auth::attempt($request->only('email', 'password'), $request->boolean('remember'))) {
+        $guard = Credentials::attempt($identifier, $request->string('password')->value(), $request->boolean('remember'));
+
+        if ($guard === null) {
             // Exponential backoff: 30s, 60s, 120s, 240s, 480s, capped at 15 minutes.
             $decay = min(30 * 2 ** RateLimiter::attempts($key), 900);
             RateLimiter::hit($key, $decay);
             throw ValidationException::withMessages([
-                'email' => ['These credentials do not match our records.'],
+                $field => ['These credentials do not match our records.'],
             ]);
         }
 
         RateLimiter::clear($key);
         $request->session()->regenerate();
 
-        $user = $request->user();
+        $user = Auth::guard($guard)->user();
         if (! $user->status) {
-            Auth::guard('web')->logout();
-            throw ValidationException::withMessages(['email' => ['This account is disabled.']]);
+            Auth::guard($guard)->logout();
+            throw ValidationException::withMessages([$field => ['This account is disabled.']]);
         }
 
-        // Default the active branch to the user's pinned/first branch.
+        // Default the active branch to the user's pinned/first branch — for a portal login, the
+        // single branch its row names.
         $default = $user->defaultBranch();
         if ($default) {
             $request->session()->put('active_branch_id', $default->id);
+        }
+
+        if ($user instanceof PortalUser) {
+            $user->forceFill(['last_login_at' => now()])->saveQuietly();
         }
 
         return ApiResponse::success(AuthPayload::for($user, $request), 'Signed in successfully.');
@@ -66,7 +84,10 @@ class AuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
+        // Whichever guard is holding this session — the session is invalidated below either way,
+        // but leaving a guard's remember-me cookie behind would quietly sign the user back in.
         Auth::guard('web')->logout();
+        Auth::guard('portal')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
