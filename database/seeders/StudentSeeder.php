@@ -10,6 +10,7 @@ use App\Models\Branch;
 use App\Models\Students\Enrollment;
 use App\Models\Students\Guardian;
 use App\Models\Students\Student;
+use App\Support\BranchContext;
 use Faker\Factory as Faker;
 use Illuminate\Database\Seeder;
 
@@ -35,6 +36,11 @@ class StudentSeeder extends Seeder
 
         foreach ($branches as $branch) {
             $this->command->info("Seeding students for branch: {$branch->name}");
+
+            // Every read below goes through the BelongsToBranch scope, which matches nothing
+            // when no branch is active. Naming the branch is what makes this seeder see the
+            // academic data it is about to enrol students into.
+            app(BranchContext::class)->set($branch->id);
 
             // Get academic data
             $academicYear = AcademicYear::where('branch_id', $branch->id)
@@ -133,6 +139,8 @@ class StudentSeeder extends Seeder
             // Create some students with special statuses
             $this->createSpecialStatusStudents($branch, $academicYear, $classConfigs, $faker);
         }
+
+        app(BranchContext::class)->set(null);
 
         $this->command->info('Student data seeded successfully.');
     }

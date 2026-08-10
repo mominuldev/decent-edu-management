@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\EnsureBranchContext;
 use App\Http\Middleware\EnsurePortalScope;
 use App\Http\Middleware\EnsureStaffAccess;
@@ -48,6 +49,9 @@ return Application::configure(basePath: dirname(__DIR__))
             // Keeps guardian/student logins off endpoints that carry no
             // permission gate because they predate non-staff accounts.
             'staff' => EnsureStaffAccess::class,
+            // Refuses a deactivated account on every authenticated route, so
+            // deactivation ends live sessions and tokens rather than only the next login.
+            'active' => EnsureActiveAccount::class,
             // Pins the active branch from config for the anonymous public/rendered-site API.
             'public-branch' => ResolvePublicBranch::class,
             // Not auto-registered by spatie/laravel-permission on Laravel 11+.

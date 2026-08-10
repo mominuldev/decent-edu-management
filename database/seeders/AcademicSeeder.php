@@ -12,6 +12,7 @@ use App\Models\Academic\Section;
 use App\Models\Academic\Shift;
 use App\Models\Academic\Subject;
 use App\Models\Branch;
+use App\Support\BranchContext;
 use Illuminate\Database\Seeder;
 
 class AcademicSeeder extends Seeder
@@ -34,6 +35,10 @@ class AcademicSeeder extends Seeder
 
         foreach ($branches as $branch) {
             $this->command->info("Seeding data for branch: {$branch->name}");
+
+            // The BelongsToBranch scope matches nothing with no active branch, so every
+            // firstOrCreate below would re-create rather than find. Name the branch first.
+            app(BranchContext::class)->set($branch->id);
 
             // Academic Years
             $years = [
@@ -240,6 +245,8 @@ class AcademicSeeder extends Seeder
                 }
             }
         }
+
+        app(BranchContext::class)->set(null);
 
         $this->command->info('Academic Foundation data seeded successfully.');
     }

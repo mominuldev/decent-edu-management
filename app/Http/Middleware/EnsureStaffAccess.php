@@ -20,6 +20,9 @@ use Symfony\Component\HttpFoundation\Response;
  * carefully un-permissioned to stay harmless. Now that families live in their own table behind
  * their own guard, the question is simply which table this request authenticated against — a fact
  * no amount of role editing can get wrong.
+ *
+ * Whether the account is still *enabled* is a different question, asked of every authenticated
+ * request by EnsureActiveAccount rather than only of the seven routes this one guards.
  */
 class EnsureStaffAccess
 {

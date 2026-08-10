@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Contracts\HasBranchAccess;
 use App\Support\BranchContext;
 use Closure;
+use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\Request;
 use Spatie\Permission\PermissionRegistrar;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,78 +24,79 @@ class EnsureBranchContext
 {
     public function handle(Request $request, Closure $next): Response
     {
-        try {
-            $user = $request->user();
+        $user = $request->user();
 
-            if ($user) {
-                // A bearer-token client has no session to keep the active branch
-                // in, so it names the branch per request instead. Checked first,
-                // and always against membership — an id the user has no claim to
-                // is ignored, never trusted.
-                $branchId = $this->requestedBranch($request, $user);
+        if (! $user) {
+            return $next($request);
+        }
 
-                try {
-                    $session = $request->hasSession() ? $request->session() : null;
-                } catch (\Exception $e) {
-                    $session = null;
-                }
+        // A bearer-token client has no session to keep the active branch in, so it
+        // names the branch per request instead. Checked first, and always against
+        // membership — an id the user has no claim to is ignored, never trusted.
+        $branchId = $this->requestedBranch($request, $user);
+        $session = $this->session($request);
 
-                if ($branchId !== null) {
-                    // An explicit choice wins, but a cookie client that sends the
-                    // header should still find it there on the next request.
-                    if ($session && $session->isStarted()) {
-                        $session->put('active_branch_id', $branchId);
-                    }
+        if ($branchId !== null) {
+            // An explicit choice wins, but a cookie client that sends the header
+            // should still find it there on the next request.
+            $session?->put('active_branch_id', $branchId);
 
-                    app(BranchContext::class)->set($branchId);
-                    app(PermissionRegistrar::class)->setPermissionsTeamId($branchId);
+            return $this->publish($branchId, $next, $request);
+        }
 
-                    return $next($request);
-                }
+        if ($session) {
+            $branchId = $session->get('active_branch_id');
 
-                // Only try to access session if it's available and started
-                if ($session && $session->isStarted()) {
-                    try {
-                        $branchId = $session->get('active_branch_id');
-
-                        // Drop a stale/foreign branch id.
-                        if ($branchId && ! $user->canAccessBranch((int) $branchId)) {
-                            $branchId = null;
-                            $session->forget('active_branch_id');
-                        }
-
-                        // Fall back to the pinned/first branch.
-                        if (! $branchId) {
-                            $default = $user->defaultBranch();
-                            if ($default) {
-                                $branchId = $default->id;
-                                $session->put('active_branch_id', $branchId);
-                            }
-                        }
-                    } catch (\Exception $e) {
-                        // Fall through to use default branch
-                    }
-                }
-
-                // In testing/CLI without session or on errors, use default branch
-                if (! $branchId) {
-                    $default = $user->defaultBranch();
-                    if ($default) {
-                        $branchId = $default->id;
-                    }
-                }
-
-                app(BranchContext::class)->set($branchId);
-                app(PermissionRegistrar::class)->setPermissionsTeamId($branchId);
+            // Drop a stale, foreign or now-disabled branch id.
+            if ($branchId && ! $user->canAccessBranch((int) $branchId)) {
+                $branchId = null;
+                $session->forget('active_branch_id');
             }
-        } catch (\Exception $e) {
-            // Log but don't block the request
-            if (config('app.debug')) {
-                logger()->error('EnsureBranchContext error: '.$e->getMessage());
+
+            if (! $branchId && $default = $user->defaultBranch()) {
+                $branchId = $default->id;
+                $session->put('active_branch_id', $branchId);
             }
         }
 
+        // No session at all — a bearer-token client, or the console.
+        if (! $branchId && $default = $user->defaultBranch()) {
+            $branchId = $default->id;
+        }
+
+        return $this->publish($branchId === null ? null : (int) $branchId, $next, $request);
+    }
+
+    /**
+     * Publish the resolved branch to the two places that read it, then continue.
+     *
+     * A null branch is published as null deliberately: BelongsToBranch fails closed
+     * on it, and any write reaches BranchContext::idOrFail() and 409s. Both are
+     * better than the request proceeding as if a branch had been chosen.
+     */
+    private function publish(?int $branchId, Closure $next, Request $request): Response
+    {
+        app(BranchContext::class)->set($branchId);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($branchId);
+
         return $next($request);
+    }
+
+    /**
+     * The started session, or null where there genuinely isn't one — a bearer-token
+     * request or the console. Narrowly caught: this middleware no longer swallows
+     * exceptions wholesale, because doing so turned a failed branch resolution into
+     * an unscoped request rather than an error anyone would notice.
+     */
+    private function session(Request $request): ?Session
+    {
+        try {
+            $session = $request->hasSession() ? $request->session() : null;
+        } catch (\RuntimeException) {
+            return null;
+        }
+
+        return $session?->isStarted() ? $session : null;
     }
 
     /**

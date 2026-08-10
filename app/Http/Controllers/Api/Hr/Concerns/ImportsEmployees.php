@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api\Hr\Concerns;
 
+use App\Jobs\ProcessImportBatch;
+use App\Models\Imports\ImportBatch;
 use App\Support\ApiResponse;
 use App\Support\Hr\EmployeeImporter;
 use App\Support\Hr\RawSheetImport;
@@ -30,6 +32,9 @@ trait ImportsEmployees
     /**
      * Import a spreadsheet. Reported per row rather than all-or-nothing: valid rows land,
      * invalid ones come back with their line number and reason so they can be fixed and resent.
+     *
+     * Parsing and header validation stay here, so a malformed file is still rejected immediately
+     * with a useful message. Only the slow part — creating the employees — moves to the queue.
      */
     public function import(Request $request): JsonResponse
     {
@@ -58,9 +63,9 @@ trait ImportsEmployees
         );
 
         abort_if(
-            count($rows) > EmployeeImporter::MAX_ROWS,
+            count($rows) > ImportBatch::MAX_ROWS,
             422,
-            'The file has '.count($rows).' rows; the limit is '.EmployeeImporter::MAX_ROWS.' per upload.',
+            'The file has '.count($rows).' rows; the limit is '.ImportBatch::MAX_ROWS.' per upload.',
         );
 
         $keyed = array_map(
@@ -68,11 +73,17 @@ trait ImportsEmployees
             $rows,
         );
 
-        $result = (new EmployeeImporter($this->branchId(), $this->employeeType()))->import($keyed);
+        $batch = ImportBatch::create([
+            'branch_id' => $this->branchId(),
+            'type' => $this->employeeType() === 'teacher' ? 'teachers' : 'staff',
+            'status' => 'queued',
+            'total_rows' => count($keyed),
+            'rows' => $keyed,
+            'requested_by' => auth()->id(),
+        ]);
 
-        return ApiResponse::success(
-            $result,
-            "{$result['summary']['created_count']} of {$result['summary']['total']} rows imported.",
-        );
+        ProcessImportBatch::dispatch($batch->id);
+
+        return ApiResponse::success($batch->fresh()->toPayload(), 'Import queued.', status: 202);
     }
 }

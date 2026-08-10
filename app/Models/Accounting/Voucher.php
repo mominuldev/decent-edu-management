@@ -5,6 +5,7 @@ namespace App\Models\Accounting;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\BelongsToBranch;
 use App\Models\User;
+use App\Support\BranchSequence;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -43,11 +44,30 @@ class Voucher extends Model
     }
 
     /** Next sequential voucher number for a branch+type, e.g. "RV-000001". */
+    /**
+     * Claimed from a locked per-branch, per-type counter rather than `count() + 1`.
+     *
+     * Same defect the receipt numbers had, and worse placed: this runs inside
+     * PostFeeCollectionToLedger, which fires after the fee collection has already committed. A
+     * duplicate here therefore threw *after* the receipt existed, leaving a collection with no
+     * ledger voucher behind it.
+     *
+     * Vouchers are soft-deleted, so the seed and the sequence must both count the deleted ones —
+     * their numbers are still spent, and the unique index still holds against them.
+     */
     public static function nextNumber(int $branchId, string $type): string
     {
         $prefix = ['receive' => 'RV', 'payment' => 'PV', 'contra' => 'CV', 'journal' => 'JV'][$type];
-        $count = static::withoutBranchScope()->where('branch_id', $branchId)->where('type', $type)->count();
 
-        return sprintf('%s-%06d', $prefix, $count + 1);
+        $next = BranchSequence::next(
+            $branchId,
+            "voucher:{$type}",
+            fn () => BranchSequence::highestExisting(
+                static::withoutBranchScope()->withTrashed()->where('branch_id', $branchId)->where('type', $type),
+                'voucher_no',
+            ),
+        );
+
+        return sprintf('%s-%06d', $prefix, $next);
     }
 }

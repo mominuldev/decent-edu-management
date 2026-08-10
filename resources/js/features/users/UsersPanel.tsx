@@ -19,7 +19,9 @@ export function UsersPanel() {
     const [editing, setEditing] = useState<UserRow | null>(null);
     const [creating, setCreating] = useState(false);
     const [deactivating, setDeactivating] = useState<UserRow | null>(null);
-    const [temporaryPassword, setTemporaryPassword] = useState<{ email: string; password: string } | null>(null);
+    // Either a one-time password to hand over, or an invitation that was emailed. Both are
+    // "the account was created, here is how they get in" — one modal, two outcomes.
+    const [credential, setCredential] = useState<{ email: string; password: string | null } | null>(null);
 
     const invalidate = () => qc.invalidateQueries({ queryKey: ['users'] });
     const deactivate = useMutation({
@@ -97,7 +99,7 @@ export function UsersPanel() {
                         invalidate();
                         setCreating(false);
                         setEditing(null);
-                        if (created) setTemporaryPassword(created);
+                        if (created) setCredential(created);
                     }}
                 />
             )}
@@ -105,20 +107,31 @@ export function UsersPanel() {
             <ConfirmDialog
                 open={!!deactivating} onClose={() => setDeactivating(null)}
                 onConfirm={() => deactivating && deactivate.mutate(deactivating.id)} busy={deactivate.isPending}
-                title="Deactivate user" message={`"${deactivating?.name}" will no longer be able to sign in. Continue?`}
+                title="Deactivate user"
+                message={`"${deactivating?.name}" will be signed out everywhere immediately, and any mobile tokens they hold will stop working. Continue?`}
             />
 
             <Modal
-                open={!!temporaryPassword} onClose={() => setTemporaryPassword(null)} title="Temporary password"
-                footer={<Button onClick={() => setTemporaryPassword(null)}>Done</Button>}
+                open={!!credential} onClose={() => setCredential(null)}
+                title={credential?.password ? 'Temporary password' : 'Invitation sent'}
+                footer={<Button onClick={() => setCredential(null)}>Done</Button>}
             >
-                <p className="text-[13.5px] text-muted">
-                    Share this with <span className="font-medium text-fg">{temporaryPassword?.email}</span> securely — it will not be shown again.
-                    They must change it on first login.
-                </p>
-                <div className="mt-3 rounded-xl border border-border-strong bg-surface-2 px-3.5 py-2.5 text-center font-mono text-[15px] tracking-wide text-fg">
-                    {temporaryPassword?.password}
-                </div>
+                {credential?.password ? (
+                    <>
+                        <p className="text-[13.5px] text-muted">
+                            Share this with <span className="font-medium text-fg">{credential.email}</span> securely — it will not be shown again.
+                            They must change it on first login.
+                        </p>
+                        <div className="mt-3 rounded-xl border border-border-strong bg-surface-2 px-3.5 py-2.5 text-center font-mono text-[15px] tracking-wide text-fg">
+                            {credential.password}
+                        </div>
+                    </>
+                ) : (
+                    <p className="text-[13.5px] text-muted">
+                        An invitation link has been emailed to <span className="font-medium text-fg">{credential?.email}</span>.
+                        They set their own password from it — nothing needs to be shared by hand.
+                    </p>
+                )}
             </Modal>
         </Card>
     );
@@ -131,7 +144,7 @@ function UserForm({
     roles: string[];
     branches: { id: number; name: string }[];
     onClose: () => void;
-    onSaved: (created: { email: string; password: string } | null) => void;
+    onSaved: (created: { email: string; password: string | null } | null) => void;
 }) {
     const [form, setForm] = useState<UserPayload>({
         name: row?.name ?? '',
@@ -141,13 +154,14 @@ function UserForm({
         branch_ids: row?.branches.map((b) => b.id) ?? branches.map((b) => b.id),
         default_branch_id: row?.branches.find((b) => b.is_default)?.id ?? branches[0]?.id ?? null,
         role: row?.role ?? roles[0] ?? '',
+        send_invitation: true,
     });
     const [errors, setErrors] = useState<Record<string, string[]>>({});
     const [error, setError] = useState<string | null>(null);
 
     const save = useMutation({
         mutationFn: () => (row ? updateUser(row.id, form) : createUser(form)),
-        onSuccess: (result) => onSaved(row ? null : { email: form.email, password: (result as unknown as { temporary_password: string }).temporary_password }),
+        onSuccess: (result) => onSaved(row ? null : { email: form.email, password: (result as { temporary_password?: string | null }).temporary_password ?? null }),
         onError: (e) => { const a = toApiError(e); setError(a.errors ? null : a.message); setErrors(a.errors ?? {}); },
     });
 
@@ -223,6 +237,29 @@ function UserForm({
                             <option value="1">Active</option>
                             <option value="0">Inactive</option>
                         </select>
+                        <p className="mt-1.5 text-[12px] text-faint">
+                            Setting a user inactive signs them out everywhere at once and revokes their mobile tokens.
+                        </p>
+                    </div>
+                )}
+                {!row && (
+                    <div>
+                        <label htmlFor="send-invitation" className="flex cursor-pointer items-start gap-2.5">
+                            <input
+                                id="send-invitation"
+                                type="checkbox"
+                                checked={form.send_invitation ?? true}
+                                onChange={(e) => setForm((f) => ({ ...f, send_invitation: e.target.checked }))}
+                                className="mt-0.5 h-4 w-4 rounded border-border-strong text-brand-600 focus:ring-2 focus:ring-brand-500/25"
+                            />
+                            <span className="text-[13px] text-fg">
+                                Email an invitation link
+                                <span className="mt-0.5 block text-[12px] font-normal text-faint">
+                                    They set their own password. Uncheck to get a one-time password to hand over instead —
+                                    for someone with no working mailbox.
+                                </span>
+                            </span>
+                        </label>
                     </div>
                 )}
             </div>

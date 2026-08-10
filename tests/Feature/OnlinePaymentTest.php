@@ -22,7 +22,9 @@ use App\Models\Students\Enrollment;
 use App\Models\Students\Student;
 use App\Services\Payment\Gateways\SimulatedGateway;
 use App\Support\BranchContext;
+use App\Support\Fees\FeeCollector;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -295,5 +297,44 @@ class OnlinePaymentTest extends TestCase
             ->assertJsonPath('data.reconciled', false);
 
         $this->assertSame(1, FeeCollection::withoutBranchScope()->count());
+    }
+
+    /**
+     * W3 release gate: money that arrived is recorded as arrived, whatever the receipt side did.
+     *
+     * Settlement used to catch only FeeCollectionException. Anything else — a deadlock, a
+     * constraint violation, a bug in the collector — escaped the surrounding transaction and took
+     * `status = 'succeeded'` down with it, so a payer who had genuinely been charged left no trace
+     * at all and the reconciliation screen could not show the one case it exists for.
+     */
+    public function test_an_unexpected_receipt_failure_still_records_that_the_money_arrived(): void
+    {
+        $intent = $this->startPayment();
+
+        // Stand in for any non-FeeCollectionException the receipt side might raise.
+        $this->instance(FeeCollector::class, new class extends FeeCollector
+        {
+            public function collect(
+                int $branchId, int $studentId, array $items, string $paymentMethod,
+                ?Carbon $paidAt = null, ?string $note = null, ?int $collectedBy = null,
+            ): FeeCollection {
+                throw new \RuntimeException('receipt side exploded');
+            }
+        });
+
+        $this->notify($intent['reference'])->assertStatus(200);
+
+        $stored = PaymentIntent::withoutBranchScope()->firstOrFail();
+
+        $this->assertSame('succeeded', $stored->status, 'The charge happened — it must not be rolled back.');
+        $this->assertNull($stored->fee_collection_id);
+        $this->assertNotNull($stored->paid_at);
+        $this->assertStringContainsString('Reconcile manually', $stored->failure_reason);
+        $this->assertSame(0, FeeCollection::withoutBranchScope()->count(), 'No receipt should be invented.');
+
+        // And it surfaces where an accountant will actually see it.
+        $this->getJson('/api/v1/payments/intents?unreconciled=1')
+            ->assertStatus(200)
+            ->assertJsonPath('meta.unreconciled_count', 1);
     }
 }

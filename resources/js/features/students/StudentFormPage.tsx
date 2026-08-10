@@ -7,6 +7,7 @@ import { FileUpload } from '@/components/FileUpload';
 import { useToast } from '@/components/Toast';
 import { toApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { Select as SharedSelect } from '@/components/form';
 import { createStudent, updateStudent, getStudent, type Student, type CreateStudentRequest } from './api';
 import {
   type StudentFormData,
@@ -609,34 +610,22 @@ function SelectField({
   placeholder?: string;
   required?: boolean;
 }) {
-  const id = slugId('select', label);
+  // Options stay a data prop — the call sites in this file pass arrays, and spelling out an
+  // `<option>` loop at each would be worse. Everything else (label association, error wiring,
+  // styling) now comes from the shared Select.
   return (
-    <div>
-      <label htmlFor={id} className="mb-1.5 block text-[13px] font-medium text-fg">
-        {label}
-        {required && <span className="text-rose-500"> *</span>}
-      </label>
-      <select
-        id={id}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={cn(
-          'w-full rounded-xl border border-border-strong bg-surface px-3.5 py-2.5 text-[14px] text-fg outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25',
-          error ? 'border-rose-400' : ''
-        )}
-      >
-        {placeholder && <option value="">{placeholder}</option>}
-        {options.map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {opt.label}
-          </option>
-        ))}
-      </select>
-      {error && <p className="mt-1 text-[12px] text-rose-500">{error}</p>}
-    </div>
+    <SharedSelect
+      label={label}
+      required={required}
+      error={error}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      {placeholder && <option value="">{placeholder}</option>}
+      {options.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+    </SharedSelect>
   );
 }
-
 function TextAreaField({
   label,
   value,

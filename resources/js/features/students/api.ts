@@ -126,14 +126,27 @@ export interface BulkRegisterRequest {
   }[];
 }
 
-export interface BulkRegisterResponse {
-  created: Array<{ index: number; student_uid: string; id: number }>;
-  failed: Array<{ index: number; student_uid: string; error: string }>;
+/**
+ * A queued bulk import.
+ *
+ * Bulk registration no longer runs inside the request — the response is the batch, and progress is
+ * polled from `/api/v1/imports/{id}`. On a `sync` queue the job has already finished by the time
+ * the first response arrives, which is why `summary` may be populated immediately.
+ */
+export interface ImportBatch {
+  id: number;
+  type: 'students' | 'teachers' | 'staff';
+  status: 'queued' | 'processing' | 'completed' | 'failed';
+  total_rows: number;
+  processed_rows: number;
+  error_message: string | null;
+  completed_at: string | null;
   summary: {
     total: number;
     created_count: number;
     failed_count: number;
   };
+  failed: Array<{ index?: number; line?: number; student_uid?: string; errors: string[] }>;
 }
 
 const base = '/api/v1/students';
@@ -173,9 +186,9 @@ export async function deleteStudent(id: number): Promise<void> {
   await api.delete(`${base}/${id}`);
 }
 
-export async function bulkRegister(payload: BulkRegisterRequest): Promise<BulkRegisterResponse> {
+export async function bulkRegister(payload: BulkRegisterRequest): Promise<ImportBatch> {
   const { data } = await api.post(`${base}/bulk-register`, payload);
-  return data.data as BulkRegisterResponse;
+  return data.data as ImportBatch;
 }
 
 export async function migrateStudents(payload: {

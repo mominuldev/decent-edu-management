@@ -76,4 +76,26 @@ class BranchScopingTest extends TestCase
 
         $this->assertSame(2, SchoolClass::withoutBranchScope()->count());
     }
+
+    /**
+     * The scope fails closed. With no active branch it used to apply no filter at
+     * all, which meant isolation held only because every controller remembered to
+     * call BranchContext::idOrFail() — the first read-only endpoint written without
+     * it would have served every branch's rows. Nothing, not everything.
+     */
+    public function test_no_active_branch_returns_no_rows(): void
+    {
+        $this->useBranch($this->branchA);
+        SchoolClass::create(['name' => 'Six']);
+        $this->useBranch($this->branchB);
+        SchoolClass::create(['name' => 'College Only']);
+
+        app(BranchContext::class)->set(null);
+
+        $this->assertSame(0, SchoolClass::count(), 'No active branch must reveal nothing.');
+        $this->assertNull(SchoolClass::first());
+
+        // The deliberate bypass still works — that is what code without a request uses.
+        $this->assertSame(2, SchoolClass::withoutBranchScope()->count());
+    }
 }

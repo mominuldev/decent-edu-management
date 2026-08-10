@@ -4,8 +4,14 @@ namespace App\Http\Controllers\Api\Hr\Concerns;
 
 use App\Models\Hr\Employee;
 use App\Models\Hr\SubjectTeacher;
+use App\Models\User;
 use App\Support\BranchContext;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
+use Spatie\Permission\PermissionRegistrar;
 
 /**
  * Shared create/update behaviour for the two employee-facing resources (Teachers and Staff).
@@ -61,6 +67,14 @@ trait ManagesEmployeeRecords
             $rules['status'] = 'sometimes|in:active,resigned,terminated,retired';
         }
 
+        // Issuing a login is opt-in per employee. `role` decides what they can do once in;
+        // everything they see *as themselves* comes from `me/*`, which needs no permission.
+        $rules += [
+            'create_login' => 'sometimes|boolean',
+            'login_email' => 'required_if:create_login,true|nullable|email|max:255|unique:users,email',
+            'login_role' => 'required_if:create_login,true|nullable|string|exists:roles,name',
+        ];
+
         if ($this->isTeacherResource()) {
             $rules += [
                 'education' => 'nullable|string|max:255',
@@ -74,10 +88,13 @@ trait ManagesEmployeeRecords
         return $rules;
     }
 
+    /** Request keys that configure the login rather than describing the person. */
+    private const LOGIN_KEYS = ['create_login', 'login_email', 'login_role'];
+
     protected function createEmployee(array $data, int $branchId): Employee
     {
         $employee = Employee::create(
-            collect($data)->except('subject_assignments')->all() + [
+            collect($data)->except(['subject_assignments', ...self::LOGIN_KEYS])->all() + [
                 'branch_id' => $branchId,
                 'employee_type' => $this->employeeType(),
                 'employment_type' => $data['employment_type'] ?? 'permanent',
@@ -90,14 +107,18 @@ trait ManagesEmployeeRecords
             $this->syncAssignments($employee, $data['subject_assignments'], $branchId, replace: false);
         }
 
+        $this->issueLoginIfRequested($employee, $data, $branchId);
+
         return $employee;
     }
 
     protected function updateEmployee(Employee $employee, array $data, int $branchId): Employee
     {
         $employee->update(
-            collect($data)->except('subject_assignments')->all() + ['updated_by' => auth()->id()]
+            collect($data)->except(['subject_assignments', ...self::LOGIN_KEYS])->all() + ['updated_by' => auth()->id()]
         );
+
+        $this->issueLoginIfRequested($employee, $data, $branchId);
 
         // Only touch assignments when the key is present: omitting it means "leave them alone",
         // sending an empty array means "remove them all".
@@ -106,6 +127,44 @@ trait ManagesEmployeeRecords
         }
 
         return $employee;
+    }
+
+    /**
+     * Give this employee a login, if the form asked for one and they do not already have one.
+     *
+     * No password is generated or displayed: the person is invited to set their own, the same path
+     * `UserController` uses, so a credential never lands in a response body or a log. Idempotent —
+     * a second save with the box still ticked does not issue a second account.
+     */
+    private function issueLoginIfRequested(Employee $employee, array $data, int $branchId): void
+    {
+        if (empty($data['create_login']) || $employee->user_id !== null) {
+            return;
+        }
+
+        $user = DB::transaction(function () use ($data, $branchId, $employee) {
+            $user = User::create([
+                'organization_id' => auth()->user()?->organization_id,
+                'name' => $employee->name,
+                'email' => $data['login_email'],
+                'phone' => $employee->mobile,
+                // Replaced the moment they follow the invitation; never shown to anyone.
+                'password' => Hash::make(Str::password(32)),
+                'status' => true,
+                'must_reset_password' => true,
+            ]);
+
+            $user->branches()->syncWithoutDetaching([$branchId => ['is_default' => true]]);
+
+            app(PermissionRegistrar::class)->setPermissionsTeamId($branchId);
+            $user->assignRole($data['login_role']);
+
+            $employee->forceFill(['user_id' => $user->id])->save();
+
+            return $user;
+        });
+
+        Password::sendResetLink(['email' => $user->email]);
     }
 
     private function syncAssignments(Employee $employee, array $assignments, int $branchId, bool $replace): void

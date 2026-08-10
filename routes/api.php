@@ -12,10 +12,12 @@ use App\Http\Controllers\Api\Admissions\ApplicationController;
 use App\Http\Controllers\Api\Admissions\QuotaController;
 use App\Http\Controllers\Api\Admissions\SelectionController;
 use App\Http\Controllers\Api\Ai\AssistantController;
+use App\Http\Controllers\Api\Assignments\AssignmentController;
 use App\Http\Controllers\Api\Attendance\DeviceController;
 use App\Http\Controllers\Api\Attendance\DeviceMapController;
 use App\Http\Controllers\Api\Attendance\EmployeeAttendanceController;
 use App\Http\Controllers\Api\Attendance\HolidayController;
+use App\Http\Controllers\Api\Attendance\LeaveRequestController;
 use App\Http\Controllers\Api\Attendance\PunchController;
 use App\Http\Controllers\Api\Attendance\StudentAttendanceController;
 use App\Http\Controllers\Api\Attendance\TimeConfigController;
@@ -72,6 +74,7 @@ use App\Http\Controllers\Api\Hr\EmployeeController;
 use App\Http\Controllers\Api\Hr\SetupController as HrSetupController;
 use App\Http\Controllers\Api\Hr\StaffController;
 use App\Http\Controllers\Api\Hr\TeacherController;
+use App\Http\Controllers\Api\Imports\ImportBatchController;
 use App\Http\Controllers\Api\Messaging\CampaignController;
 use App\Http\Controllers\Api\Messaging\ContactController;
 use App\Http\Controllers\Api\Messaging\SendController;
@@ -84,8 +87,10 @@ use App\Http\Controllers\Api\Payments\PaymentGatewayConfigController;
 use App\Http\Controllers\Api\Payments\PaymentIntentController;
 use App\Http\Controllers\Api\Payroll\PayrollAdjustmentController;
 use App\Http\Controllers\Api\Payroll\PayrollRunController;
+use App\Http\Controllers\Api\Portal\AssignmentController as PortalAssignmentController;
 use App\Http\Controllers\Api\Portal\AttendanceController as PortalAttendanceController;
 use App\Http\Controllers\Api\Portal\FeeController as PortalFeeController;
+use App\Http\Controllers\Api\Portal\LeaveRequestController as PortalLeaveRequestController;
 use App\Http\Controllers\Api\Portal\NoticeController as PortalNoticeController;
 use App\Http\Controllers\Api\Portal\PortalAccountController;
 use App\Http\Controllers\Api\Portal\ProfileController as PortalProfileController;
@@ -97,8 +102,10 @@ use App\Http\Controllers\Api\Reporting\DocumentTemplateController;
 use App\Http\Controllers\Api\Reporting\ReportController;
 use App\Http\Controllers\Api\Routines\ClassRoutineController;
 use App\Http\Controllers\Api\Routines\PeriodController;
+use App\Http\Controllers\Api\SearchController;
 use App\Http\Controllers\Api\SettingsController;
 use App\Http\Controllers\Api\Students\StudentController;
+use App\Http\Controllers\Api\Teacher\MeController as TeacherMeController;
 use App\Http\Controllers\Api\Users\RoleController;
 use App\Http\Controllers\Api\Users\UserController;
 use App\Support\Reporting\ReportRegistry;
@@ -161,8 +168,10 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
     // clients with no cookie jar — not a second way to sign in (plan A2).
     Route::post('auth/token', [TokenController::class, 'store']);
 
-    // Authenticated (Sanctum SPA cookie session) + active-branch context.
-    Route::middleware(['auth:sanctum', 'branch'])->group(function () use ($setupSlugs) {
+    // Authenticated (Sanctum SPA cookie session) + a still-enabled account + active-branch context.
+    // `active` sits before `branch` so a disabled account is refused before any branch resolution
+    // or permission lookup happens on its behalf.
+    Route::middleware(['auth:sanctum', 'active', 'branch'])->group(function () use ($setupSlugs) {
         Route::get('auth/me', [AuthController::class, 'me']);
         Route::post('auth/logout', [AuthController::class, 'logout']);
         Route::post('auth/change-password', [AuthController::class, 'changePassword']);
@@ -221,6 +230,34 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
         });
 
         Route::get('audit-logs', [AuditLogController::class, 'index'])->middleware('permission:audit.view');
+
+        // Jump-to search across students, employees and receipts. Rate-limited because it runs
+        // several LIKE queries per keystroke-debounced call; results are filtered by what the
+        // caller may read, so the surface is the union of their own permissions and nothing more.
+        Route::get('search', [SearchController::class, 'index'])
+            ->middleware(['staff', 'throttle:60,1']);
+
+        // ---- My own work (teacher / staff self-service) ---------------------------
+        // Every route resolves the employee from the session and takes no employee id, the same
+        // shape as the portal: there is no parameter here that could widen what it returns. Gated
+        // on `staff` alone — holding an employment record is the qualification, and a member of
+        // staff seeing their own timetable needs no module permission.
+        Route::prefix('me')->middleware('staff')->group(function () {
+            Route::get('profile', [TeacherMeController::class, 'profile']);
+            Route::get('routine', [TeacherMeController::class, 'routine']);
+            Route::get('classes', [TeacherMeController::class, 'classes']);
+            Route::get('attendance/pending', [TeacherMeController::class, 'pendingAttendance']);
+            Route::get('mark-entry', [TeacherMeController::class, 'markEntry']);
+        });
+
+        // Queued bulk imports: dispatch from the module's own endpoint (students/bulk-register,
+        // hr/{teachers,staff}/import), then poll here. Staff-only and branch-scoped; the batch
+        // itself carries no permission of its own because it is worthless without the id returned
+        // by the gated endpoint that created it.
+        Route::prefix('imports')->middleware('staff')->group(function () {
+            Route::get('{id}', [ImportBatchController::class, 'show'])->whereNumber('id');
+            Route::get('{id}/errors', [ImportBatchController::class, 'errors'])->whereNumber('id');
+        });
 
         Route::get('dashboard', [DashboardController::class, 'index'])->middleware('staff');
 
@@ -382,6 +419,11 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
             Route::match(['put', 'patch'], 'time-configs/{id}', [TimeConfigController::class, 'update'])->whereNumber('id');
             Route::delete('time-configs/{id}', [TimeConfigController::class, 'destroy'])->whereNumber('id');
 
+            // Leave requests raised in the portal, decided here. The class-teacher rule is the
+            // same one that governs taking the register.
+            Route::get('leave-requests', [LeaveRequestController::class, 'index']);
+            Route::post('leave-requests/{id}/decide', [LeaveRequestController::class, 'decide'])->whereNumber('id');
+
             Route::post('punches', [PunchController::class, 'store']);
             Route::post('punches/process', [PunchController::class, 'process']);
 
@@ -412,9 +454,9 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
             Route::delete('{resource}/{id}', [ExaminationsSetupController::class, 'destroy'])->where('resource', $examSetupSlugs)->whereNumber('id');
 
             Route::get('grades', [GradeController::class, 'index']);
-            Route::post('grades', [GradeController::class, 'store']);
-            Route::match(['put', 'patch'], 'grades/{id}', [GradeController::class, 'update'])->whereNumber('id');
-            Route::delete('grades/{id}', [GradeController::class, 'destroy'])->whereNumber('id');
+            Route::post('grades', [GradeController::class, 'store'])->middleware('permission:examinations.configure');
+            Route::match(['put', 'patch'], 'grades/{id}', [GradeController::class, 'update'])->whereNumber('id')->middleware('permission:examinations.configure');
+            Route::delete('grades/{id}', [GradeController::class, 'destroy'])->whereNumber('id')->middleware('permission:examinations.configure');
 
             // Config
             Route::get('exam-configs', [ExamConfigController::class, 'index']);
@@ -424,8 +466,8 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
 
             Route::get('mark-configs/options', [MarkConfigController::class, 'options']);
             Route::get('mark-configs', [MarkConfigController::class, 'index']);
-            Route::post('mark-configs', [MarkConfigController::class, 'save']);
-            Route::post('mark-configs/bulk-update', [MarkConfigController::class, 'bulkUpdate']);
+            Route::post('mark-configs', [MarkConfigController::class, 'save'])->middleware('permission:examinations.configure');
+            Route::post('mark-configs/bulk-update', [MarkConfigController::class, 'bulkUpdate'])->middleware('permission:examinations.configure');
             Route::delete('mark-configs/{id}', [MarkConfigController::class, 'destroy'])->whereNumber('id');
 
             // One-step exam setup: exam + components across many classes, with an optional
@@ -436,7 +478,7 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
 
             // How earlier exams are weighted into a combined one (docs/10 open question #7).
             Route::get('contribution', [ContributionController::class, 'index']);
-            Route::post('contribution', [ContributionController::class, 'save']);
+            Route::post('contribution', [ContributionController::class, 'save'])->middleware('permission:examinations.configure');
 
             Route::get('fourth-subjects', [FourthSubjectController::class, 'index']);
             Route::post('fourth-subjects', [FourthSubjectController::class, 'save']);
@@ -485,26 +527,30 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
         $feeSetupSlugs = 'heads|sub-heads|waivers';
 
         Route::prefix('fees')->middleware('permission:fees.manage')->group(function () use ($feeSetupSlugs) {
+            // Setup, structure, due dates and waiver assignment are `fees.configure`: they change
+            // the rules the counter works under. Collecting a payment is `fees.manage`. This is
+            // the whole point of the split — the clerk who takes cash and the bursar who sets fee
+            // policy were previously the same grant.
             // Setup: heads, sub-heads, waivers (uniform)
             Route::get('{resource}', [FeesSetupController::class, 'index'])->where('resource', $feeSetupSlugs);
-            Route::post('{resource}', [FeesSetupController::class, 'store'])->where('resource', $feeSetupSlugs);
+            Route::post('{resource}', [FeesSetupController::class, 'store'])->where('resource', $feeSetupSlugs)->middleware('permission:fees.configure');
             Route::get('{resource}/{id}', [FeesSetupController::class, 'show'])->where('resource', $feeSetupSlugs)->whereNumber('id');
-            Route::match(['put', 'patch'], '{resource}/{id}', [FeesSetupController::class, 'update'])->where('resource', $feeSetupSlugs)->whereNumber('id');
-            Route::delete('{resource}/{id}', [FeesSetupController::class, 'destroy'])->where('resource', $feeSetupSlugs)->whereNumber('id');
+            Route::match(['put', 'patch'], '{resource}/{id}', [FeesSetupController::class, 'update'])->where('resource', $feeSetupSlugs)->whereNumber('id')->middleware('permission:fees.configure');
+            Route::delete('{resource}/{id}', [FeesSetupController::class, 'destroy'])->where('resource', $feeSetupSlugs)->whereNumber('id')->middleware('permission:fees.configure');
 
             // Fee structure (payable amount per class_config x sub_head x academic_year)
             Route::get('configs', [FeeConfigController::class, 'index']);
-            Route::post('configs', [FeeConfigController::class, 'save']);
+            Route::post('configs', [FeeConfigController::class, 'save'])->middleware('permission:fees.configure');
             Route::post('configs/assess', [FeeConfigController::class, 'assess']);
 
             // Due date + flat fine per sub_head x academic_year
             Route::get('time-configs', [FeeTimeConfigController::class, 'index']);
-            Route::post('time-configs', [FeeTimeConfigController::class, 'save']);
+            Route::post('time-configs', [FeeTimeConfigController::class, 'save'])->middleware('permission:fees.configure');
 
             // Per-student waiver assignment
             Route::get('waiver-configs', [FeeWaiverConfigController::class, 'index']);
-            Route::post('waiver-configs', [FeeWaiverConfigController::class, 'store']);
-            Route::delete('waiver-configs/{id}', [FeeWaiverConfigController::class, 'destroy'])->whereNumber('id');
+            Route::post('waiver-configs', [FeeWaiverConfigController::class, 'store'])->middleware('permission:fees.configure');
+            Route::delete('waiver-configs/{id}', [FeeWaiverConfigController::class, 'destroy'])->whereNumber('id')->middleware('permission:fees.configure');
 
             // Dues + collection (receipts)
             Route::get('students/{student}/dues', [FeeCollectionController::class, 'dues'])->whereNumber('student');
@@ -523,7 +569,8 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
         Route::prefix('payments')->middleware('permission:fees.manage')->group(function () {
             Route::get('gateways', [PaymentGatewayConfigController::class, 'index']);
             Route::match(['put', 'patch'], 'gateways/{provider}', [PaymentGatewayConfigController::class, 'update'])
-                ->where('provider', 'bkash|nagad|sslcommerz');
+                ->where('provider', 'bkash|nagad|sslcommerz')
+                ->middleware('permission:fees.configure');
 
             Route::get('providers', [PaymentIntentController::class, 'providers']);
             Route::get('intents', [PaymentIntentController::class, 'index']);
@@ -560,10 +607,29 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
             // so the Academic feed is reused rather than duplicated.
             Route::get('calendar', [CalendarController::class, 'index']);
 
+            Route::get('assignments', [PortalAssignmentController::class, 'index']);
+
+            // The portal's first write that is not a payment.
+            Route::get('leave-requests', [PortalLeaveRequestController::class, 'index']);
+            Route::post('leave-requests', [PortalLeaveRequestController::class, 'store']);
+            Route::delete('leave-requests/{id}', [PortalLeaveRequestController::class, 'destroy'])->whereNumber('id');
+
             Route::get('fees/dues', [PortalFeeController::class, 'dues']);
             Route::get('fees/collections', [PortalFeeController::class, 'collections']);
             Route::get('fees/payments', [PortalFeeController::class, 'payments']);
             Route::post('fees/pay', [PortalFeeController::class, 'pay']);
+        });
+
+        // ---- Assignments / homework ----------------------------------------------
+        // The daily teacher↔student↔guardian loop. Ownership is enforced per record by
+        // TeachingPolicy — `assignments.manage` says you may set homework, not for whose class.
+        Route::prefix('assignments')->middleware('permission:assignments.manage')->group(function () {
+            Route::get('/', [AssignmentController::class, 'index']);
+            Route::post('/', [AssignmentController::class, 'store']);
+            Route::get('{id}', [AssignmentController::class, 'show'])->whereNumber('id');
+            Route::match(['put', 'patch'], '{id}', [AssignmentController::class, 'update'])->whereNumber('id');
+            Route::delete('{id}', [AssignmentController::class, 'destroy'])->whereNumber('id');
+            Route::post('{id}/submissions', [AssignmentController::class, 'recordSubmissions'])->whereNumber('id');
         });
 
         // ---- Payroll module ----------------------------------------------------
@@ -586,9 +652,9 @@ Route::prefix('v1')->group(function () use ($setupSlugs) {
         // ---- Accounting module -------------------------------------------------
         Route::prefix('accounting')->middleware('permission:accounting.manage')->group(function () {
             Route::get('ledgers', [LedgerAccountController::class, 'index']);
-            Route::post('ledgers', [LedgerAccountController::class, 'store']);
-            Route::match(['put', 'patch'], 'ledgers/{id}', [LedgerAccountController::class, 'update'])->whereNumber('id');
-            Route::delete('ledgers/{id}', [LedgerAccountController::class, 'destroy'])->whereNumber('id');
+            Route::post('ledgers', [LedgerAccountController::class, 'store'])->middleware('permission:accounting.configure');
+            Route::match(['put', 'patch'], 'ledgers/{id}', [LedgerAccountController::class, 'update'])->whereNumber('id')->middleware('permission:accounting.configure');
+            Route::delete('ledgers/{id}', [LedgerAccountController::class, 'destroy'])->whereNumber('id')->middleware('permission:accounting.configure');
 
             Route::get('vouchers', [VoucherController::class, 'index']);
             Route::post('vouchers', [VoucherController::class, 'store']);

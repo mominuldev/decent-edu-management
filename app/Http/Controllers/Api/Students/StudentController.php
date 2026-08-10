@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api\Students;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\StudentResource;
+use App\Jobs\ProcessImportBatch;
+use App\Models\Imports\ImportBatch;
 use App\Models\Students\Enrollment;
 use App\Models\Students\Student;
 use App\Support\ApiResponse;
@@ -278,7 +280,16 @@ class StudentController extends Controller
     }
 
     /**
-     * Bulk register students
+     * Bulk register students.
+     *
+     * Queued: the cap was 100 rows processed inside the request, so a school onboarding 1,200
+     * students had to perform twelve sequential uploads, each able to time out. That is the first
+     * real task a new customer performs.
+     *
+     * The response is the batch, not the outcome — poll `imports/{id}` for progress and
+     * `imports/{id}/errors` for the rejected rows. On a `sync` queue the job has already finished
+     * by the time this returns, so the payload carries the completed summary and a small caller
+     * sees no difference.
      */
     public function bulkRegister(Request $request): JsonResponse
     {
@@ -287,7 +298,7 @@ class StudentController extends Controller
         $data = $request->validate([
             'academic_year_id' => 'required|exists:academic_years,id',
             'class_config_id' => 'required|exists:class_configs,id',
-            'students' => 'required|array|max:100',
+            'students' => 'required|array|max:'.ImportBatch::MAX_ROWS,
             'students.*.student_uid' => "required|string|unique:students,student_uid,NULL,id,branch_id,{$branchId}",
             'students.*.name' => 'required|string|max:255',
             'students.*.sex' => 'required|in:male,female,other',
@@ -300,52 +311,26 @@ class StudentController extends Controller
             'students.*.mobile' => 'nullable|string|max:20',
         ]);
 
-        $created = [];
-        $failed = [];
-
-        foreach ($data['students'] as $index => $studentData) {
-            try {
-                $student = Student::create([
-                    'branch_id' => $branchId,
-                    'student_uid' => $studentData['student_uid'],
-                    'name' => $studentData['name'],
-                    'sex' => $studentData['sex'],
-                    'fathers_name' => $studentData['fathers_name'],
-                    'mothers_name' => $studentData['mothers_name'],
-                    'birth_certificate_no' => $studentData['birth_certificate_no'] ?? null,
-                    'father_nid' => $studentData['father_nid'] ?? null,
-                    'mother_nid' => $studentData['mother_nid'] ?? null,
-                    'mobile' => $studentData['mobile'] ?? null,
-                    'status' => 'active',
-                    'created_by' => auth()->id(),
-                ]);
-
-                Enrollment::create([
-                    'branch_id' => $branchId,
-                    'student_id' => $student->id,
-                    'academic_year_id' => $data['academic_year_id'],
-                    'class_config_id' => $data['class_config_id'],
-                    'roll' => $studentData['roll'],
-                    'is_current' => true,
-                    'enrolled_at' => now(),
-                    'created_by' => auth()->id(),
-                ]);
-
-                $created[] = ['index' => $index, 'student_uid' => $student->student_uid, 'id' => $student->id];
-            } catch (\Exception $e) {
-                $failed[] = ['index' => $index, 'student_uid' => $studentData['student_uid'], 'error' => $e->getMessage()];
-            }
-        }
-
-        return ApiResponse::success([
-            'created' => $created,
-            'failed' => $failed,
-            'summary' => [
-                'total' => count($data['students']),
-                'created_count' => count($created),
-                'failed_count' => count($failed),
+        $batch = ImportBatch::create([
+            'branch_id' => $branchId,
+            'type' => 'students',
+            'status' => 'queued',
+            'total_rows' => count($data['students']),
+            'rows' => $data['students'],
+            'context' => [
+                'academic_year_id' => $data['academic_year_id'],
+                'class_config_id' => $data['class_config_id'],
             ],
-        ], 'Bulk registration completed.');
+            'requested_by' => auth()->id(),
+        ]);
+
+        ProcessImportBatch::dispatch($batch->id);
+
+        return ApiResponse::success(
+            $batch->fresh()->toPayload(),
+            'Bulk registration queued.',
+            status: 202,
+        );
     }
 
     /**

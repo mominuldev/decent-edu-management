@@ -80,7 +80,12 @@ class UsersAndRolesTest extends TestCase
         $response->assertStatus(403);
     }
 
-    public function test_super_admin_can_create_a_user_with_a_temporary_password(): void
+    /**
+     * Creating a user now emails an invitation by default and hands back no credential at all.
+     * Returning one was how a password ended up in the response `message` — and from there in any
+     * log, breadcrumb or screenshot of the toast that displayed it.
+     */
+    public function test_super_admin_can_create_a_user_and_it_sends_an_invitation(): void
     {
         $this->actingAsAdmin();
         Role::firstOrCreate(['name' => 'Teacher', 'guard_name' => 'web']);
@@ -94,11 +99,29 @@ class UsersAndRolesTest extends TestCase
 
         $response->assertStatus(201);
         $response->assertJsonPath('data.role', 'Teacher');
-        $this->assertNotEmpty($response->json('data.temporary_password'));
+        $this->assertNull($response->json('data.temporary_password'), 'The default path returns no credential.');
         $this->assertDatabaseHas('users', ['email' => 'new-teacher@example.com', 'must_reset_password' => true]);
 
         $created = User::where('email', 'new-teacher@example.com')->firstOrFail();
         $this->assertTrue($created->branches()->where('branches.id', $this->branch->id)->exists());
+    }
+
+    /** Offline handover — a printed slip for someone with no working mailbox — is still possible. */
+    public function test_a_temporary_password_is_returned_only_when_invitation_is_declined(): void
+    {
+        $this->actingAsAdmin();
+        Role::firstOrCreate(['name' => 'Teacher', 'guard_name' => 'web']);
+
+        $response = $this->postJson('/api/v1/users', [
+            'name' => 'Offline Teacher',
+            'email' => 'offline-teacher@example.com',
+            'branch_ids' => [$this->branch->id],
+            'role' => 'Teacher',
+            'send_invitation' => false,
+        ]);
+
+        $response->assertStatus(201);
+        $this->assertNotEmpty($response->json('data.temporary_password'));
     }
 
     public function test_creating_a_user_rejects_an_unknown_role(): void

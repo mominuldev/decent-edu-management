@@ -14,6 +14,7 @@ use App\Models\Branch;
 use App\Models\Organization;
 use App\Models\User;
 use App\Support\BranchContext;
+use App\Support\Permissions;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Hash;
@@ -124,14 +125,8 @@ class DemoSeeder extends Seeder
      */
     private function seedPermissions(Collection $roles): void
     {
-        $all = [
-            'academic.manage', 'admissions.manage', 'students.manage', 'hr.manage', 'routines.manage',
-            'attendance.manage', 'examinations.manage', 'fees.manage', 'accounting.manage', 'payroll.manage',
-            'messaging.manage', 'credentials.manage', 'cms.manage', 'reports.view', 'questions.manage',
-            'users.manage', 'audit.view', 'ai.use',
-        ];
-
-        collect($all)->each(fn (string $p) => Permission::firstOrCreate(['name' => $p, 'guard_name' => 'web']));
+        collect(Permissions::all())
+            ->each(fn (string $p) => Permission::firstOrCreate(['name' => $p, 'guard_name' => 'web']));
 
         // The portal used to be gated by a `portal.access` permission on an ordinary user. It is
         // now gated by which table the login is in, so the permission is removed rather than left
@@ -139,14 +134,7 @@ class DemoSeeder extends Seeder
         Permission::where('name', 'portal.access')->delete();
         Role::where('name', 'Guardian')->delete();
 
-        $grants = [
-            'Admin' => $all,
-            'Accountant' => ['fees.manage', 'accounting.manage', 'payroll.manage', 'reports.view', 'ai.use'],
-            'Exam Controller' => ['examinations.manage', 'questions.manage', 'reports.view', 'ai.use'],
-            'Teacher' => ['attendance.manage', 'routines.manage', 'examinations.manage', 'ai.use'],
-        ];
-
-        foreach ($grants as $roleName => $permissions) {
+        foreach (Permissions::roleGrants() as $roleName => $permissions) {
             $roles[$roleName]->syncPermissions($permissions);
         }
     }

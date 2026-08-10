@@ -7,10 +7,12 @@ use App\Models\AuditLog;
 use App\Models\Examinations\Mark;
 use App\Models\Examinations\MarkConfig;
 use App\Models\Students\Enrollment;
+use App\Policies\TeachingPolicy;
 use App\Support\ApiResponse;
 use App\Support\BranchContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 
 /** Mark input/update: the class roster for one subject x exam, one row per mark_config component. */
@@ -97,6 +99,11 @@ class MarksController extends Controller
             collect($data['entries'])->flatMap(fn ($e) => collect($e['marks'])->pluck('mark_config_id'))->unique(),
         )->get()->keyBy('id');
 
+        // `examinations.manage` says this user may enter marks; it cannot say *whose*. A teacher
+        // is narrowed to the subjects they are actually assigned to — checked against the configs
+        // in this request rather than a parameter, so it covers every row being written.
+        $this->assertMayEnter($markConfigs);
+
         $userId = auth()->id();
 
         foreach ($data['entries'] as $entry) {
@@ -140,5 +147,29 @@ class MarksController extends Controller
         ]);
 
         return ApiResponse::success(null, 'Marks saved.');
+    }
+
+    /**
+     * Refuse the whole submission if it touches a subject/class this user does not teach.
+     *
+     * All-or-nothing on purpose: silently dropping the rows they may not write would leave the
+     * grid showing marks that were never saved, which is worse than a clear refusal.
+     *
+     * @param  Collection<int, MarkConfig>  $markConfigs
+     */
+    private function assertMayEnter($markConfigs): void
+    {
+        $user = auth()->user();
+        $policy = app(TeachingPolicy::class);
+
+        $forbidden = $markConfigs
+            ->unique(fn (MarkConfig $c) => $c->class_config_id.':'.$c->subject_id)
+            ->reject(fn (MarkConfig $c) => $policy->enterMarks($user, $c->class_config_id, $c->subject_id));
+
+        abort_if(
+            $forbidden->isNotEmpty(),
+            403,
+            'You can only enter marks for subjects you are assigned to teach.',
+        );
     }
 }

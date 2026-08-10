@@ -2,7 +2,7 @@ import { type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-    CalendarCheck, CalendarClock, GraduationCap, LogOut, Megaphone, Moon, Sun, Trophy, User, Wallet,
+    CalendarCheck, CalendarClock, CalendarOff, GraduationCap, LogOut, Megaphone, Moon, NotebookPen, Sun, Trophy, User, Wallet,
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useTheme } from '@/app/theme';
@@ -13,10 +13,12 @@ import { useActiveStudent } from '@/features/portal/useActiveStudent';
 
 const nav = [
     { to: '/portal', label: 'Overview', icon: User, end: true },
+    { to: '/portal/assignments', label: 'Homework', icon: NotebookPen },
     { to: '/portal/results', label: 'Results', icon: Trophy },
     { to: '/portal/attendance', label: 'Attendance', icon: CalendarCheck },
     { to: '/portal/fees', label: 'Fees', icon: Wallet },
     { to: '/portal/routine', label: 'Routine', icon: CalendarClock },
+    { to: '/portal/leave', label: 'Leave', icon: CalendarOff },
     { to: '/portal/notices', label: 'Notices', icon: Megaphone },
 ];
 

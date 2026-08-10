@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Loader2, Upload, X, Check, AlertCircle, ArrowLeft } from 'lucide-react';
@@ -6,6 +6,7 @@ import { Button, Card } from '@/components/ui';
 import { toApiError } from '@/lib/api';
 import { useToast } from '@/components/Toast';
 import { bulkRegister, type BulkRegisterRequest } from './api';
+import { getImportBatch, importErrorsUrl, isFinished, progressPercent } from '@/features/imports/api';
 import { listSetup, listClassConfigs } from '@/features/academic/api';
 import { GENDER_OPTIONS } from './types';
 
@@ -46,24 +47,37 @@ export default function BulkRegisterPage() {
     },
   ]);
 
-  const [result, setResult] = useState<{
-    created: Array<{ index: number; student_uid: string; id: number }>;
-    failed: Array<{ index: number; student_uid: string; error: string }>;
-    summary: { total: number; created_count: number; failed_count: number };
-  } | null>(null);
-
+  // The import runs on the queue, so the page holds a batch id and polls it rather than waiting
+  // on one long request. On a `sync` queue the very first response is already `completed`.
+  const [batchId, setBatchId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const { data: batch } = useQuery({
+    queryKey: ['import-batch', batchId],
+    queryFn: () => getImportBatch(batchId!),
+    enabled: batchId !== null,
+    // Stop asking once it is done; while it runs, a second is frequent enough for a progress bar
+    // and cheap enough not to matter.
+    refetchInterval: (query) => (isFinished(query.state.data) ? false : 1000),
+  });
+
+  const result = isFinished(batch) ? batch : null;
+
+  useEffect(() => {
+    if (!result) return;
+
+    if (result.status === 'failed') {
+      toast.error(result.error_message || 'The import failed.');
+    } else if (result.summary.failed_count === 0) {
+      toast.success(`Successfully registered ${result.summary.created_count} students`);
+    } else {
+      toast.warning(`Registered ${result.summary.created_count} students (${result.summary.failed_count} failed)`);
+    }
+  }, [result, toast]);
 
   const bulkMutation = useMutation({
     mutationFn: (payload: BulkRegisterRequest) => bulkRegister(payload),
-    onSuccess: (data) => {
-      setResult(data);
-      if (data.summary.failed_count === 0) {
-        toast.success(`Successfully registered ${data.summary.created_count} students`);
-      } else {
-        toast.warning(`Registered ${data.summary.created_count} students (${data.summary.failed_count} failed)`);
-      }
-    },
+    onSuccess: (created) => setBatchId(created.id),
     onError: (e) => {
       const err = toApiError(e);
       setError(err.message);
@@ -73,7 +87,7 @@ export default function BulkRegisterPage() {
 
   const handleSubmit = () => {
     setError(null);
-    setResult(null);
+    setBatchId(null);
 
     if (!academicYearId || !classConfigId) {
       setError('Please select academic year and class');
@@ -160,7 +174,24 @@ export default function BulkRegisterPage() {
         )}
       </div>
 
-      {result ? (
+      {batchId !== null && !result ? (
+        <Card className="p-6">
+          <div className="flex items-center gap-3">
+            <Loader2 size={18} className="animate-spin text-brand-600" />
+            <div className="text-[14px] font-semibold text-fg">Registering students…</div>
+          </div>
+          <p className="mt-1 text-[13px] text-muted">
+            {batch ? `${batch.processed_rows} of ${batch.total_rows} rows processed.` : 'Queued.'} You can leave
+            this page open — the import runs on the server.
+          </p>
+          <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface-2">
+            <div
+              className="h-full rounded-full bg-brand-600 transition-[width] duration-500"
+              style={{ width: `${progressPercent(batch)}%` }}
+            />
+          </div>
+        </Card>
+      ) : result ? (
         <div className="space-y-4">
           <div className="flex items-center gap-3 rounded-xl bg-green-50 p-4">
             <Check className="h-5 w-5 text-green-600" />
@@ -179,31 +210,37 @@ export default function BulkRegisterPage() {
 
           {result.failed.length > 0 && (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-              <h4 className="text-sm font-semibold text-amber-900 mb-2">Failed Registrations</h4>
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <h4 className="text-sm font-semibold text-amber-900">
+                  {result.summary.failed_count} row{result.summary.failed_count === 1 ? '' : 's'} rejected
+                </h4>
+                {/* A plain link, not fetch(): the endpoint streams a file and the session cookie
+                    rides along, so the browser can save it without buffering it in JS. */}
+                <a
+                  href={importErrorsUrl(result.id)}
+                  className="text-[13px] font-semibold text-amber-900 underline"
+                >
+                  Download as CSV
+                </a>
+              </div>
               <div className="space-y-2">
-                {result.failed.map((failure, index) => (
+                {result.failed.slice(0, 20).map((failure, index) => (
                   <div key={index} className="flex items-start gap-2 text-sm">
                     <AlertCircle className="h-4 w-4 text-amber-600 mt-0.5" />
                     <div>
-                      <span className="font-medium text-amber-900">{failure.student_uid}</span>
-                      <span className="text-amber-700">: {failure.error}</span>
+                      <span className="font-medium text-amber-900">{failure.student_uid ?? `Row ${failure.line ?? ''}`}</span>
+                      <span className="text-amber-700">: {failure.errors.join('; ')}</span>
                     </div>
                   </div>
                 ))}
               </div>
+              {result.failed.length > 20 && (
+                <p className="mt-2 text-[12px] text-amber-700">
+                  Showing the first 20 — download the CSV for all {result.failed.length}.
+                </p>
+              )}
             </div>
           )}
-
-          <Card className="p-4">
-            <h4 className="text-sm font-semibold text-fg mb-2">Successfully Registered</h4>
-            <div className="space-y-1 text-sm">
-              {result.created.map((student, index) => (
-                <div key={index} className="text-muted">
-                  {student.student_uid} → ID: {student.id}
-                </div>
-              ))}
-            </div>
-          </Card>
 
           <div className="flex justify-end">
             <Button onClick={handleDone}>Done</Button>

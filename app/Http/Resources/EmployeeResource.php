@@ -17,6 +17,9 @@ class EmployeeResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            // Present, not the login itself: the form only needs to know whether one exists, so
+            // the "create a login" box can hide once it does.
+            'has_login' => $this->user_id !== null,
             'employee_uid' => $this->employee_uid,
             'name' => $this->name,
             'name_bn' => $this->name_bn,

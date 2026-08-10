@@ -6,6 +6,8 @@ export type EmployeeType = 'teacher' | 'staff';
 
 export interface Employee {
   id: number;
+  /** Whether this person already has a login. The form hides the "create a login" box when true. */
+  has_login?: boolean;
   employee_uid: string;
   name: string;
   name_bn: string | null;
@@ -113,6 +115,10 @@ export interface CreateEmployeeRequest {
   /** Teacher-only; ignored by the staff endpoints. */
   education?: string;
   is_department_head?: boolean;
+  /** Opt-in login issuance. The server emails an invitation; no password is ever returned. */
+  create_login?: boolean;
+  login_email?: string;
+  login_role?: string;
   subject_assignments?: Array<{
     subject_id: number;
     class_config_id: number;

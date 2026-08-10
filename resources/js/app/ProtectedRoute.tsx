@@ -28,6 +28,12 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
     if (session?.user.must_reset_password && location.pathname !== '/users') {
         return <Navigate to="/users" replace />;
     }
+    // A teacher's landing screen is their own work, not branch-wide totals. Keyed on the role name
+    // — the same explicit special case `AuthPayload` already makes for 'Super Admin' — and only on
+    // the root path, so every other route still resolves normally.
+    if (location.pathname === '/' && session?.user.role === 'Teacher') {
+        return <Navigate to="/my" replace />;
+    }
     return <>{children}</>;
 }
 

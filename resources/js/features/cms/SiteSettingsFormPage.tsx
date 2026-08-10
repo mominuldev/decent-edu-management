@@ -7,6 +7,7 @@ import {
     RotateCcw, Settings2, Link2, AlertCircle, Check,
 } from 'lucide-react';
 import { Card, Button, IconButton } from '@/components/ui';
+import { Field } from '@/components/form';
 import { Modal } from '@/components/Modal';
 import { toApiError } from '@/lib/api';
 import {
@@ -141,27 +142,6 @@ const isSectionKey = (v: string | null): v is SectionKey => SECTIONS.some((s) =>
 
 /* ---------------------------------------------------------------- local ui */
 
-/** Field wrapper with a required marker, and hint text that an error replaces. */
-function Field({ label, error, hint, required, children }: {
-    label: string;
-    error?: string[];
-    hint?: React.ReactNode;
-    required?: boolean;
-    children: React.ReactNode;
-}) {
-    return (
-        <div>
-            <label className={labelCls}>
-                {label}
-                {required && <span className="ml-0.5 text-rose-500" title="Required">*</span>}
-            </label>
-            {children}
-            {error?.[0]
-                ? <p className="mt-1 text-[12px] text-rose-600">{error[0]}</p>
-                : hint ? <p className="mt-1 text-[12px] text-muted">{hint}</p> : null}
-        </div>
-    );
-}
 
 /** Grouped sub-panel inside a pane, for fields that only make sense together. */
 function Group({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {

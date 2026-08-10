@@ -7,6 +7,7 @@ use App\Models\Fees\FeeCollection;
 use App\Models\Fees\FeeCollectionItem;
 use App\Models\Fees\FeeTimeConfig;
 use App\Models\Fees\StudentFee;
+use App\Support\BranchSequence;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -100,10 +101,24 @@ class FeeCollector
         return $collection;
     }
 
+    /**
+     * Claimed from a locked per-branch counter, not derived from `count() + 1`.
+     *
+     * Counting took no lock, so two collections committing at the same moment produced the same
+     * number; the unique index on (branch_id, receipt_no) then failed the second one with a 500.
+     * Called from inside collect()'s transaction, so the lock is held until that commits.
+     */
     private function nextReceiptNo(int $branchId): string
     {
-        $count = FeeCollection::withoutBranchScope()->where('branch_id', $branchId)->count();
+        $next = BranchSequence::next(
+            $branchId,
+            'receipt',
+            fn () => BranchSequence::highestExisting(
+                FeeCollection::withoutBranchScope()->where('branch_id', $branchId),
+                'receipt_no',
+            ),
+        );
 
-        return sprintf('RCPT-%06d', $count + 1);
+        return sprintf('RCPT-%06d', $next);
     }
 }

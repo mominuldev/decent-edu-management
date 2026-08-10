@@ -33,9 +33,11 @@ class EmployeeImporter
 
     /**
      * @param  list<array<string, mixed>>  $rows  Header-keyed rows, in file order.
+     * @param  callable(int, int): void|null  $onProgress  called with (processed, total); lets a
+     *                                                     queued batch report a moving progress bar
      * @return array{created: list<array<string, mixed>>, failed: list<array<string, mixed>>, summary: array<string, int>}
      */
-    public function import(array $rows): array
+    public function import(array $rows, ?callable $onProgress = null): array
     {
         $designations = Designation::pluck('id', 'name')
             ->mapWithKeys(fn ($id, $name) => [mb_strtolower(trim((string) $name)) => $id]);
@@ -47,6 +49,12 @@ class EmployeeImporter
         $seenUids = [];
 
         foreach ($rows as $index => $row) {
+            // Reported at the top so blank and rejected rows still advance the bar — several paths
+            // below `continue`, and a progress call at the end of the body would miss them.
+            if ($onProgress) {
+                $onProgress($index, count($rows));
+            }
+
             // +2: one for the header line, one because spreadsheets are 1-indexed.
             $line = $index + 2;
             $row = $this->normalise($row);
@@ -127,6 +135,10 @@ class EmployeeImporter
             ]);
 
             $created[] = ['line' => $line, 'id' => $employee->id, 'employee_uid' => $employee->employee_uid];
+        }
+
+        if ($onProgress) {
+            $onProgress(count($rows), count($rows));
         }
 
         return [

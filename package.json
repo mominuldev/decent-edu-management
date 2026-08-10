@@ -4,6 +4,7 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
+        "check:bundle": "node scripts/check-bundle-size.mjs 200",
         "dev": "vite",
         "typecheck": "tsc --noEmit",
         "lint": "eslint resources/js",

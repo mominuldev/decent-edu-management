@@ -25,13 +25,18 @@ export interface UserPayload {
     branch_ids: number[];
     default_branch_id?: number | null;
     role: string;
+    /**
+     * Default (true) emails an invitation link and returns no credential at all. False returns a
+     * one-time `temporary_password` instead, for handing over on paper to someone with no mailbox.
+     */
+    send_invitation?: boolean;
 }
 
 export async function listUsers(): Promise<UserRow[]> {
     const { data } = await api.get(`${base}/users`);
     return data.data as UserRow[];
 }
-export async function createUser(payload: UserPayload): Promise<UserRow & { temporary_password: string }> {
+export async function createUser(payload: UserPayload): Promise<UserRow & { temporary_password?: string | null }> {
     const { data } = await api.post(`${base}/users`, payload);
     return data.data;
 }

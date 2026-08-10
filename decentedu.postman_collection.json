@@ -1727,6 +1727,201 @@
             ]
         },
         {
+            "name": "Assignments",
+            "item": [
+                {
+                    "name": "Index \u2014 Assignments",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/assignments",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "assignments"
+                            ]
+                        },
+                        "description": "Requires the `assignments.manage` permission."
+                    }
+                },
+                {
+                    "name": "Store \u2014 Assignments",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/assignments",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "assignments"
+                            ]
+                        },
+                        "description": "Requires the `assignments.manage` permission."
+                    }
+                },
+                {
+                    "name": "Destroy \u2014 Assignments",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/assignments/{{id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "assignments",
+                                "{{id}}"
+                            ]
+                        },
+                        "description": "Requires the `assignments.manage` permission."
+                    }
+                },
+                {
+                    "name": "Show \u2014 Assignments",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/assignments/{{id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "assignments",
+                                "{{id}}"
+                            ]
+                        },
+                        "description": "Requires the `assignments.manage` permission."
+                    }
+                },
+                {
+                    "name": "Update \u2014 Assignments",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/assignments/{{id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "assignments",
+                                "{{id}}"
+                            ]
+                        },
+                        "description": "Requires the `assignments.manage` permission."
+                    }
+                },
+                {
+                    "name": "Update \u2014 Assignments",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/assignments/{{id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "assignments",
+                                "{{id}}"
+                            ]
+                        },
+                        "description": "Requires the `assignments.manage` permission."
+                    }
+                },
+                {
+                    "name": "Record Submissions \u2014 Assignments",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/assignments/{{id}}/submissions",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "assignments",
+                                "{{id}}",
+                                "submissions"
+                            ]
+                        },
+                        "description": "Requires the `assignments.manage` permission."
+                    }
+                }
+            ]
+        },
+        {
             "name": "Attendance",
             "item": [
                 {
@@ -2254,6 +2449,62 @@
                         "body": {
                             "mode": "raw",
                             "raw": "{\n  \"name\": \"Eid (updated)\"\n}"
+                        },
+                        "description": "Requires the `attendance.manage` permission."
+                    }
+                },
+                {
+                    "name": "Index \u2014 Attendance Leave Requests",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/attendance/leave-requests",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "attendance",
+                                "leave-requests"
+                            ]
+                        },
+                        "description": "Requires the `attendance.manage` permission."
+                    }
+                },
+                {
+                    "name": "Decide \u2014 Attendance Leave Requests",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/attendance/leave-requests/{{id}}/decide",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "attendance",
+                                "leave-requests",
+                                "{{id}}",
+                                "decide"
+                            ]
                         },
                         "description": "Requires the `attendance.manage` permission."
                     }
@@ -9732,6 +9983,186 @@
             ]
         },
         {
+            "name": "Imports",
+            "item": [
+                {
+                    "name": "Show \u2014 Imports",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/imports/{{id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "imports",
+                                "{{id}}"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Errors \u2014 Imports",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/imports/{{id}}/errors",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "imports",
+                                "{{id}}",
+                                "errors"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Me",
+            "item": [
+                {
+                    "name": "Pending Attendance \u2014 Me Attendance Pending",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/me/attendance/pending",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "me",
+                                "attendance",
+                                "pending"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Classes \u2014 Me Classes",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/me/classes",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "me",
+                                "classes"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Mark Entry \u2014 Me Mark Entry",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/me/mark-entry",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "me",
+                                "mark-entry"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Profile \u2014 Me Profile",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/me/profile",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "me",
+                                "profile"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Routine \u2014 Me Routine",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/me/routine",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "me",
+                                "routine"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
             "name": "Messaging",
             "item": [
                 {
@@ -11101,6 +11532,30 @@
             "name": "Portal",
             "item": [
                 {
+                    "name": "Index \u2014 Portal Assignments",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/portal/assignments",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "portal",
+                                "assignments"
+                            ]
+                        }
+                    }
+                },
+                {
                     "name": "Index \u2014 Portal Attendance",
                     "request": {
                         "method": "GET",
@@ -11248,6 +11703,83 @@
                                 "portal",
                                 "fees",
                                 "payments"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Index \u2014 Portal Leave Requests",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/portal/leave-requests",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "portal",
+                                "leave-requests"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Store \u2014 Portal Leave Requests",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/portal/leave-requests",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "portal",
+                                "leave-requests"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Destroy \u2014 Portal Leave Requests",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/portal/leave-requests/{{id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "portal",
+                                "leave-requests",
+                                "{{id}}"
                             ]
                         }
                     }
@@ -12629,6 +13161,34 @@
                             "raw": "{\n  \"subject_id\": 2\n}"
                         },
                         "description": "Requires the `routines.manage` permission."
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Search",
+            "item": [
+                {
+                    "name": "Index \u2014 Search",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/search",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "search"
+                            ]
+                        }
                     }
                 }
             ]

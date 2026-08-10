@@ -16,6 +16,7 @@ use App\Models\Hr\Employee;
 use App\Models\Routines\ClassRoutine;
 use App\Models\Routines\Period;
 use App\Models\Students\Enrollment;
+use App\Support\BranchContext;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
 
@@ -40,6 +41,10 @@ class RoutineAttendanceSeeder extends Seeder
         foreach ($branches as $branch) {
             $this->command->info("Seeding routines & attendance for branch: {$branch->name}");
 
+            // The BelongsToBranch scope matches nothing with no active branch, so the
+            // enrolment and class-config reads below would come back empty. Name it first.
+            app(BranchContext::class)->set($branch->id);
+
             $periods = $this->createPeriods($branch);
             $this->createClassRoutines($branch, $periods);
             $this->createHolidays($branch);
@@ -48,6 +53,8 @@ class RoutineAttendanceSeeder extends Seeder
             $this->createDeviceMaps($branch, $devices);
             $this->createAttendanceHistory($branch);
         }
+
+        app(BranchContext::class)->set(null);
 
         $this->command->info('Routines & Attendance data seeded successfully.');
     }

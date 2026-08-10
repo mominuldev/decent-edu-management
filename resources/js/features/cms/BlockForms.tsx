@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { X, Plus, Trash2, UploadCloud, ImageOff } from 'lucide-react';
 import { Button } from '@/components/ui';
+import { Select as SharedSelect } from '@/components/form';
 import { cn } from '@/lib/cn';
 import { MediaPicker } from './MediaPicker';
 import { BlockEditor } from './BlockEditor';
@@ -36,18 +37,20 @@ function formatOptionLabel(s: string): string {
         .join(' ');
 }
 
+/**
+ * Thin wrapper over the shared Select: this call site passes options as data rather than as
+ * children, which is worth keeping — sixteen usages in this file would otherwise each spell out
+ * their own `<option>` loop.
+ */
 function Select({ label, value, options, onChange }: { label: string; value: unknown; options: Array<string | { label: string; value: string }>; onChange: (v: string) => void }) {
     return (
-        <div>
-            <label className={labelCls}>{label}</label>
-            <select className={inputCls} value={(value as string) ?? ''} onChange={(e) => onChange(e.target.value)}>
-                {options.map((o) => {
-                    const val = typeof o === 'string' ? o : o.value;
-                    const lbl = typeof o === 'string' ? formatOptionLabel(o) : o.label;
-                    return <option key={val} value={val}>{lbl}</option>;
-                })}
-            </select>
-        </div>
+        <SharedSelect label={label} value={(value as string) ?? ''} onChange={(e) => onChange(e.target.value)}>
+            {options.map((o) => {
+                const val = typeof o === 'string' ? o : o.value;
+                const lbl = typeof o === 'string' ? formatOptionLabel(o) : o.label;
+                return <option key={val} value={val}>{lbl}</option>;
+            })}
+        </SharedSelect>
     );
 }
 

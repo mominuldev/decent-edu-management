@@ -25,6 +25,19 @@ return new class extends Migration
             // separation users see (Teachers vs Staff) is drawn here, not by splitting the table.
             $table->enum('employee_type', ['teacher', 'staff'])->default('staff');
 
+            // The login this person signs in with, if they have one.
+            //
+            // Without this column the two halves of a teacher never met: "Teacher" was a seeded
+            // role and teachers were assigned to subjects, routines and classes, but nothing could
+            // resolve an Employee from the authenticated user. So there was no "my classes", and —
+            // worse — no way to express "only your own": anyone holding attendance.manage could
+            // mark any class, and examinations.manage could overwrite marks for subjects they do
+            // not teach.
+            //
+            // Unique, because one login is one person. Nulled rather than cascaded on delete: an
+            // employment record outlives the account used to sign in, and payroll still points here.
+            $table->foreignId('user_id')->nullable()->unique()->constrained('users')->nullOnDelete();
+
             // Job details
             $table->foreignId('designation_id')->constrained('designations')->onDelete('restrict');
             $table->foreignId('hr_section_id')->nullable()->constrained('hr_sections')->onDelete('restrict');

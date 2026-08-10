@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Fees;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Fees\StoreFeeCollectionRequest;
 use App\Models\Fees\FeeCollection;
 use App\Models\Fees\FeeCollectionItem;
 use App\Models\Students\Student;
@@ -14,7 +15,6 @@ use App\Support\Fees\StudentDues;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Validation\Rule;
 
 class FeeCollectionController extends Controller
 {
@@ -70,18 +70,10 @@ class FeeCollectionController extends Controller
         ], 'Receipt retrieved.');
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(StoreFeeCollectionRequest $request): JsonResponse
     {
         $branchId = app(BranchContext::class)->idOrFail();
-        $data = $request->validate([
-            'student_id' => ['required', 'integer', Rule::exists('students', 'id')->where('branch_id', $branchId)],
-            'paid_at' => ['nullable', 'date'],
-            'payment_method' => ['required', Rule::in(['cash', 'bank', 'mobile_banking', 'cheque'])],
-            'note' => ['nullable', 'string', 'max:255'],
-            'items' => ['required', 'array', 'min:1'],
-            'items.*.student_fee_id' => ['required', 'integer', Rule::exists('student_fees', 'id')->where('branch_id', $branchId)],
-            'items.*.amount' => ['required', 'numeric', 'min:0.01'],
-        ]);
+        $data = $request->validated();
 
         $paidAt = $data['paid_at'] ?? now();
         $paidAt = $paidAt instanceof Carbon ? $paidAt : Carbon::parse($paidAt);

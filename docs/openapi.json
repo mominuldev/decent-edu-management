@@ -3122,6 +3122,370 @@
                 "description": "Requires the `ai.use` permission."
             }
         },
+        "/api/v1/assignments": {
+            "get": {
+                "tags": [
+                    "Assignments"
+                ],
+                "summary": "Index \u2014 Assignments",
+                "operationId": "getApiV1Assignments",
+                "responses": {
+                    "200": {
+                        "description": "Success envelope",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Success"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Missing permission"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "description": "Requires the `assignments.manage` permission."
+            },
+            "post": {
+                "tags": [
+                    "Assignments"
+                ],
+                "summary": "Store \u2014 Assignments",
+                "operationId": "postApiV1Assignments",
+                "responses": {
+                    "200": {
+                        "description": "Success envelope",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Success"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Missing permission"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "description": "Requires the `assignments.manage` permission."
+            }
+        },
+        "/api/v1/assignments/{id}": {
+            "delete": {
+                "tags": [
+                    "Assignments"
+                ],
+                "summary": "Destroy \u2014 Assignments",
+                "operationId": "deleteApiV1AssignmentsId",
+                "responses": {
+                    "200": {
+                        "description": "Success envelope",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Success"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Missing permission"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "description": "Requires the `assignments.manage` permission."
+            },
+            "get": {
+                "tags": [
+                    "Assignments"
+                ],
+                "summary": "Show \u2014 Assignments",
+                "operationId": "getApiV1AssignmentsId",
+                "responses": {
+                    "200": {
+                        "description": "Success envelope",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Success"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Missing permission"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "description": "Requires the `assignments.manage` permission."
+            },
+            "patch": {
+                "tags": [
+                    "Assignments"
+                ],
+                "summary": "Update \u2014 Assignments",
+                "operationId": "patchApiV1AssignmentsId",
+                "responses": {
+                    "200": {
+                        "description": "Success envelope",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Success"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Missing permission"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "description": "Requires the `assignments.manage` permission."
+            },
+            "put": {
+                "tags": [
+                    "Assignments"
+                ],
+                "summary": "Update \u2014 Assignments",
+                "operationId": "putApiV1AssignmentsId",
+                "responses": {
+                    "200": {
+                        "description": "Success envelope",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Success"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Missing permission"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "description": "Requires the `assignments.manage` permission."
+            }
+        },
+        "/api/v1/assignments/{id}/submissions": {
+            "post": {
+                "tags": [
+                    "Assignments"
+                ],
+                "summary": "Record Submissions \u2014 Assignments",
+                "operationId": "postApiV1AssignmentsIdSubmissions",
+                "responses": {
+                    "200": {
+                        "description": "Success envelope",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Success"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Missing permission"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "description": "Requires the `assignments.manage` permission."
+            }
+        },
         "/api/v1/attendance/device-maps": {
             "get": {
                 "tags": [
@@ -3975,6 +4339,108 @@
                 ],
                 "summary": "Update \u2014 Attendance Holidays",
                 "operationId": "putApiV1AttendanceHolidaysId",
+                "responses": {
+                    "200": {
+                        "description": "Success envelope",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Success"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Missing permission"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "description": "Requires the `attendance.manage` permission."
+            }
+        },
+        "/api/v1/attendance/leave-requests": {
+            "get": {
+                "tags": [
+                    "Attendance"
+                ],
+                "summary": "Index \u2014 Attendance Leave Requests",
+                "operationId": "getApiV1AttendanceLeaveRequests",
+                "responses": {
+                    "200": {
+                        "description": "Success envelope",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Success"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Missing permission"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "description": "Requires the `attendance.manage` permission."
+            }
+        },
+        "/api/v1/attendance/leave-requests/{id}/decide": {
+            "post": {
+                "tags": [
+                    "Attendance"
+                ],
+                "summary": "Decide \u2014 Attendance Leave Requests",
+                "operationId": "postApiV1AttendanceLeaveRequestsIdDecide",
                 "responses": {
                     "200": {
                         "description": "Success envelope",
@@ -17002,6 +17468,320 @@
                 "description": "Requires the `hr.manage` permission."
             }
         },
+        "/api/v1/imports/{id}": {
+            "get": {
+                "tags": [
+                    "Imports"
+                ],
+                "summary": "Show \u2014 Imports",
+                "operationId": "getApiV1ImportsId",
+                "responses": {
+                    "200": {
+                        "description": "Success envelope",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Success"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/imports/{id}/errors": {
+            "get": {
+                "tags": [
+                    "Imports"
+                ],
+                "summary": "Errors \u2014 Imports",
+                "operationId": "getApiV1ImportsIdErrors",
+                "responses": {
+                    "200": {
+                        "description": "Success envelope",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Success"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/me/attendance/pending": {
+            "get": {
+                "tags": [
+                    "Me"
+                ],
+                "summary": "Pending Attendance \u2014 Me Attendance Pending",
+                "operationId": "getApiV1MeAttendancePending",
+                "responses": {
+                    "200": {
+                        "description": "Success envelope",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Success"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/me/classes": {
+            "get": {
+                "tags": [
+                    "Me"
+                ],
+                "summary": "Classes \u2014 Me Classes",
+                "operationId": "getApiV1MeClasses",
+                "responses": {
+                    "200": {
+                        "description": "Success envelope",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Success"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/me/mark-entry": {
+            "get": {
+                "tags": [
+                    "Me"
+                ],
+                "summary": "Mark Entry \u2014 Me Mark Entry",
+                "operationId": "getApiV1MeMarkEntry",
+                "responses": {
+                    "200": {
+                        "description": "Success envelope",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Success"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/me/profile": {
+            "get": {
+                "tags": [
+                    "Me"
+                ],
+                "summary": "Profile \u2014 Me Profile",
+                "operationId": "getApiV1MeProfile",
+                "responses": {
+                    "200": {
+                        "description": "Success envelope",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Success"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/me/routine": {
+            "get": {
+                "tags": [
+                    "Me"
+                ],
+                "summary": "Routine \u2014 Me Routine",
+                "operationId": "getApiV1MeRoutine",
+                "responses": {
+                    "200": {
+                        "description": "Success envelope",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Success"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ]
+            }
+        },
         "/api/v1/messaging/balance": {
             "get": {
                 "tags": [
@@ -19376,6 +20156,48 @@
                 "description": "Requires the `payroll.manage` permission."
             }
         },
+        "/api/v1/portal/assignments": {
+            "get": {
+                "tags": [
+                    "Portal"
+                ],
+                "summary": "Index \u2014 Portal Assignments",
+                "operationId": "getApiV1PortalAssignments",
+                "responses": {
+                    "200": {
+                        "description": "Success envelope",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Success"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ]
+            }
+        },
         "/api/v1/portal/attendance": {
             "get": {
                 "tags": [
@@ -19618,6 +20440,140 @@
                         "description": "Unauthenticated"
                     }
                 },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/portal/leave-requests": {
+            "get": {
+                "tags": [
+                    "Portal"
+                ],
+                "summary": "Index \u2014 Portal Leave Requests",
+                "operationId": "getApiV1PortalLeaveRequests",
+                "responses": {
+                    "200": {
+                        "description": "Success envelope",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Success"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Portal"
+                ],
+                "summary": "Store \u2014 Portal Leave Requests",
+                "operationId": "postApiV1PortalLeaveRequests",
+                "responses": {
+                    "200": {
+                        "description": "Success envelope",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Success"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/portal/leave-requests/{id}": {
+            "delete": {
+                "tags": [
+                    "Portal"
+                ],
+                "summary": "Destroy \u2014 Portal Leave Requests",
+                "operationId": "deleteApiV1PortalLeaveRequestsId",
+                "responses": {
+                    "200": {
+                        "description": "Success envelope",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Success"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -22114,6 +23070,48 @@
                     }
                 ],
                 "description": "Requires the `routines.manage` permission."
+            }
+        },
+        "/api/v1/search": {
+            "get": {
+                "tags": [
+                    "Search"
+                ],
+                "summary": "Index \u2014 Search",
+                "operationId": "getApiV1Search",
+                "responses": {
+                    "200": {
+                        "description": "Success envelope",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Success"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ]
             }
         },
         "/api/v1/settings/branch": {

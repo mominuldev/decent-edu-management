@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Support\ApiResponse;
 use App\Support\BranchContext;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
@@ -54,13 +55,23 @@ class UserController extends Controller
         $this->syncBranchesAndRole($user, $data['branch_ids'], $data['default_branch_id'] ?? null, $data['role']);
 
         $payload = $this->present($user->fresh('branches'));
+
+        // An invitation link is the default: it puts nothing reusable in the response at all, and
+        // the mechanism already exists (forceReset uses it). `data.temporary_password` is filled in
+        // only when the caller asks for offline handover — a printed slip for someone with no
+        // working mailbox, which is a real case in a school office.
+        //
+        // Either way the credential never goes in `message`, which is the field that reaches
+        // toasts, screenshots, request logs and Sentry breadcrumbs.
+        if ($data['send_invitation'] ?? true) {
+            Password::sendResetLink(['email' => $user->email]);
+
+            return ApiResponse::success($payload, 'User created. An invitation link has been emailed to them.', status: 201);
+        }
+
         $payload['temporary_password'] = $temporaryPassword;
 
-        return ApiResponse::success(
-            $payload,
-            'User created. Temporary password: '.$temporaryPassword.' — It will not be shown again.',
-            status: 201,
-        );
+        return ApiResponse::success($payload, 'User created. The temporary password is shown once, in this response.', status: 201);
     }
 
     public function show(int $id): JsonResponse
@@ -93,13 +104,41 @@ class UserController extends Controller
         return ApiResponse::success($this->present($user->fresh('branches')), 'User updated.');
     }
 
-    /** No hard delete for users — mirrors the no-hard-delete pattern used for Vouchers/TCs (K7). */
+    /**
+     * No hard delete for users — mirrors the no-hard-delete pattern used for Vouchers/TCs (K7).
+     *
+     * Deactivation cuts off what the account currently holds, not just what it could obtain next.
+     * `EnsureActiveAccount` refuses the open cookie session on its next request; the token and
+     * session rows are deleted here so nothing is left to replay. All three in one transaction:
+     * a status flag written without the revocations would read as "disabled" while still working.
+     */
     public function deactivate(int $id): JsonResponse
     {
         $user = User::where('organization_id', auth()->user()->organization_id)->findOrFail($id);
-        $user->update(['status' => false]);
+
+        DB::transaction(function () use ($user) {
+            $user->update(['status' => false]);
+            $user->tokens()->delete();
+            $this->forgetSessions($user);
+        });
 
         return ApiResponse::success($this->present($user->fresh('branches')), 'User deactivated.');
+    }
+
+    /**
+     * Drop the user's server-side sessions.
+     *
+     * Only meaningful on the database session driver; on `file` or `redis` there is no table to
+     * query and `EnsureActiveAccount` is what does the work. Guarded rather than assumed, so a
+     * deployment on another driver deactivates cleanly instead of erroring.
+     */
+    private function forgetSessions(User $user): void
+    {
+        if (config('session.driver') !== 'database') {
+            return;
+        }
+
+        DB::table(config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
     }
 
     /** Admin-triggered reset: force the user through the reset-password flow next login. */

@@ -95,6 +95,22 @@ class PaymentSettlement
                 $intent->failure_reason = $e->getMessage();
 
                 Log::warning('payment.settlement_failed', ['intent' => $intent->id, 'reason' => $e->getMessage()]);
+            } catch (\Throwable $e) {
+                // Anything else the receipt side can throw — a deadlock, a constraint, a bug.
+                //
+                // This used to catch only FeeCollectionException, so an unexpected throwable
+                // escaped the surrounding transaction and rolled back `status = 'succeeded'` with
+                // it. The payer had been charged and the intent was left looking unpaid, which is
+                // precisely the state the reconciliation screen exists to show and the only one it
+                // could not see. Money that arrived is recorded as arrived, whatever the receipt
+                // side did.
+                $intent->failure_reason = 'The payment was taken but the receipt could not be created. Reconcile manually.';
+
+                Log::error('payment.settlement_errored', [
+                    'intent' => $intent->id,
+                    'exception' => $e::class,
+                    'reason' => $e->getMessage(),
+                ]);
             }
 
             $intent->save();

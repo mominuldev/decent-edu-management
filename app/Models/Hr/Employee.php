@@ -17,6 +17,7 @@ class Employee extends Model
 
     protected $fillable = [
         'branch_id',
+        'user_id',
         'employee_uid',
         'name',
         'name_bn',
@@ -55,6 +56,12 @@ class Employee extends Model
             'is_department_head' => 'boolean',
             'monthly_salary' => 'decimal:2',
         ];
+    }
+
+    /** The login this person signs in with, if one has been issued. */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     public function designation(): BelongsTo

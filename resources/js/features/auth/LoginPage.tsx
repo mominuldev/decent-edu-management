@@ -1,9 +1,10 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GraduationCap, Eye, EyeOff, Loader2, ShieldCheck, Building2, BarChart3, AlertCircle } from 'lucide-react';
 import { useAuth } from './AuthProvider';
 import { toApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { Field, Input } from '@/components/form';
 
 const pillars = [
     { icon: Building2, title: 'Every branch, one place', sub: 'Switch schools without switching accounts' },
@@ -104,20 +105,19 @@ export default function LoginPage() {
                     )}
 
                     <form onSubmit={onSubmit} className="mt-6 space-y-4">
-                        <Field label="Email or username" htmlFor="login" error={fieldErr.login?.[0] ?? fieldErr.email?.[0]}>
-                            <input
-                                id="login"
-                                type="text" value={identifier} onChange={(e) => setIdentifier(e.target.value)}
-                                autoComplete="username" required autoFocus
-                                className={inputCls(!!(fieldErr.login ?? fieldErr.email))}
-                                placeholder="you@school.edu or 01712345678"
-                            />
-                        </Field>
+                        <Input
+                            label="Email or username"
+                            error={fieldErr.login?.[0] ?? fieldErr.email?.[0]}
+                            type="text" value={identifier} onChange={(e) => setIdentifier(e.target.value)}
+                            autoComplete="username" required autoFocus
+                            placeholder="you@school.edu or 01712345678"
+                        />
 
-                        <Field label="Password" htmlFor="password" error={fieldErr.password?.[0]}>
+                        <Field label="Password" error={fieldErr.password?.[0]}>
+                            {(field) => (
                             <div className="relative">
                                 <input
-                                    id="password"
+                                    {...field}
                                     type={show ? 'text' : 'password'} value={password}
                                     onChange={(e) => setPassword(e.target.value)}
                                     autoComplete="current-password" required
@@ -132,6 +132,7 @@ export default function LoginPage() {
                                     {show ? <EyeOff size={17} /> : <Eye size={17} />}
                                 </button>
                             </div>
+                            )}
                         </Field>
 
                         <div className="flex items-center justify-between pt-0.5">
@@ -162,16 +163,6 @@ export default function LoginPage() {
                     </p>
                 </div>
             </div>
-        </div>
-    );
-}
-
-function Field({ label, htmlFor, error, children }: { label: string; htmlFor: string; error?: string; children: ReactNode }) {
-    return (
-        <div>
-            <label htmlFor={htmlFor} className="mb-1.5 block text-[13px] font-medium text-fg">{label}</label>
-            {children}
-            {error && <p className="mt-1.5 text-[12px] text-rose-500">{error}</p>}
         </div>
     );
 }

@@ -222,3 +222,32 @@ export async function getCalendar(from: string, to: string, studentId?: number):
 }
 
 export const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+/** A family's request for their child to be away, and the school's decision on it. */
+export interface LeaveRequest {
+    id: number;
+    from_date: string;
+    to_date: string;
+    reason: string;
+    status: 'pending' | 'approved' | 'rejected';
+    decision_note: string | null;
+    decided_at: string | null;
+}
+
+export async function listLeaveRequests(): Promise<LeaveRequest[]> {
+    const { data } = await api.get('/api/v1/portal/leave-requests');
+    return data.data as LeaveRequest[];
+}
+
+export async function createLeaveRequest(payload: {
+    from_date: string;
+    to_date: string;
+    reason: string;
+}): Promise<LeaveRequest> {
+    const { data } = await api.post('/api/v1/portal/leave-requests', payload);
+    return data.data as LeaveRequest;
+}
+
+export async function withdrawLeaveRequest(id: number): Promise<void> {
+    await api.delete(`/api/v1/portal/leave-requests/${id}`);
+}

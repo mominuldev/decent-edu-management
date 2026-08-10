@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Http\Controllers\Api\Fees\FeeCollectionController;
 use App\Http\Controllers\Api\Fees\FeeConfigController;
 use App\Models\Academic\AcademicYear;
 use App\Models\Academic\ClassConfig;
@@ -17,6 +16,7 @@ use App\Models\Fees\StudentFee;
 use App\Models\Students\Enrollment;
 use App\Models\User;
 use App\Support\BranchContext;
+use App\Support\Fees\FeeCollector;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -123,8 +123,9 @@ class FinanceSeeder extends Seeder
 
     private function assessAndCollect(int $branchId, $classConfigs, int $academicYearId): void
     {
+        // `assess` is still reached through its controller — it has not been converted to a
+        // Form Request yet (W14 is incremental). Collection goes straight to FeeCollector below.
         $configController = app(FeeConfigController::class);
-        $collectionController = app(FeeCollectionController::class);
 
         $sample = $classConfigs->take(3);
         foreach ($sample as $classConfig) {
@@ -174,11 +175,18 @@ class FinanceSeeder extends Seeder
                 }
 
                 $methods = ['cash', 'bank', 'mobile_banking'];
-                $collectionController->store(new Request([
-                    'student_id' => $studentId,
-                    'payment_method' => $methods[array_rand($methods)],
-                    'items' => $items->toArray(),
-                ]));
+
+                // Straight to the domain service, not through the controller. Seeding by calling
+                // an HTTP action meant this file broke the moment `store()` took a Form Request —
+                // and it was always the wrong layer: FeeCollector is what both the counter and the
+                // payment gateway use, so this exercises the same code without the HTTP shell.
+                app(FeeCollector::class)->collect(
+                    branchId: $branchId,
+                    studentId: (int) $studentId,
+                    items: $items->toArray(),
+                    paymentMethod: $methods[array_rand($methods)],
+                    collectedBy: Auth::id(),
+                );
             }
         }
     }

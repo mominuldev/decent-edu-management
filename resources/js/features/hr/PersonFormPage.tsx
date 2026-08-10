@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Loader2, Save } from 'lucide-react';
 import { Card, Button } from '@/components/ui';
 import { useToast } from '@/components/Toast';
+import { Checkbox, FormGrid, Input, Select } from '@/components/form';
 import { toApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import {
@@ -20,6 +21,9 @@ const blank: FormState = {
     present_address: '', permanent_address: '', joining_date: '', leaving_date: '',
     employment_type: 'permanent', status: 'active', monthly_salary: '',
     education: '', is_department_head: false,
+    // Issuing a login is opt-in per person and never returns a password — the server sends an
+    // invitation and the employee sets their own.
+    create_login: false, login_email: '', login_role: 'Teacher',
 };
 
 /** Strip empty strings so optional fields arrive as absent rather than as ''. */
@@ -30,6 +34,8 @@ function toPayload(form: FormState, type: EmployeeType, isEdit: boolean): Partia
         if (v === '' || v === null) continue;
         if (!isEdit && (k === 'status' || k === 'leaving_date')) continue;
         if (type === 'staff' && (k === 'education' || k === 'is_department_head')) continue;
+        // Only send the login fields when one is actually being asked for.
+        if ((k === 'login_email' || k === 'login_role') && !form.create_login) continue;
         out[k] = k === 'designation_id' || k === 'hr_section_id' ? Number(v) : v;
     }
 
@@ -39,6 +45,7 @@ function toPayload(form: FormState, type: EmployeeType, isEdit: boolean): Partia
 export function PersonFormPage({ type }: { type: EmployeeType }) {
     const { id } = useParams<{ id: string }>();
     const isEdit = !!id;
+
     const navigate = useNavigate();
     const toast = useToast();
     const qc = useQueryClient();
@@ -95,6 +102,9 @@ export function PersonFormPage({ type }: { type: EmployeeType }) {
             toast.error(a.message || 'Could not save');
         },
     });
+
+    // Only matters on edit; a new person cannot already have one.
+    const hasLogin = !!existing?.has_login;
 
     const set = (k: string, v: unknown) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -235,6 +245,8 @@ export function PersonFormPage({ type }: { type: EmployeeType }) {
                 )}
             </Card>
 
+            <LoginCard form={form} set={set} isEdit={isEdit} hasLogin={hasLogin} />
+
             {type === 'teacher' && isEdit && (
                 <Card className="px-5 py-4">
                     <p className="text-[13px] text-muted">
@@ -243,5 +255,73 @@ export function PersonFormPage({ type }: { type: EmployeeType }) {
                 </Card>
             )}
         </div>
+    );
+}
+
+/**
+ * Opt-in login issuance for this employee.
+ *
+ * Deliberately not a password field. The server creates the account and emails an invitation, so
+ * nothing reusable is ever returned in a response body, written to a log, or read aloud across an
+ * office. Hidden once the person already has a login — issuing a second is meaningless, and the
+ * server ignores the request anyway.
+ */
+function LoginCard({
+    form, set, isEdit, hasLogin,
+}: {
+    form: FormState;
+    set: (k: string, v: unknown) => void;
+    isEdit: boolean;
+    hasLogin: boolean;
+}) {
+    if (isEdit && hasLogin) {
+        return (
+            <Card className="px-5 py-4">
+                <p className="text-[13px] text-muted">
+                    This person already has a login. Manage it from{' '}
+                    <span className="font-medium text-fg">Users &amp; Roles</span>.
+                </p>
+            </Card>
+        );
+    }
+
+    const wants = !!form.create_login;
+
+    return (
+        <Card className="p-5">
+            <h3 className="text-[15px] font-semibold text-fg">Login</h3>
+            <Checkbox
+                className="mt-3"
+                checked={wants}
+                onChange={(e) => set('create_login', e.target.checked)}
+                label="Give this person a login"
+                hint={<>They receive an invitation by email and set their own password. Once signed in they see their
+                    own timetable, classes and outstanding registers under <strong>My Work</strong>.</>}
+            />
+
+            {wants && (
+                <FormGrid className="mt-4">
+                    <Input
+                        label="Login email"
+                        required
+                        type="email"
+                        value={String(form.login_email ?? '')}
+                        onChange={(e) => set('login_email', e.target.value)}
+                        placeholder="teacher@school.edu.bd"
+                    />
+                    <Select
+                        label="Role"
+                        required
+                        value={String(form.login_role ?? 'Teacher')}
+                        onChange={(e) => set('login_role', e.target.value)}
+                    >
+                        <option value="Teacher">Teacher</option>
+                        <option value="Accountant">Accountant</option>
+                        <option value="Exam Controller">Exam Controller</option>
+                        <option value="Admin">Admin</option>
+                    </Select>
+                </FormGrid>
+            )}
+        </Card>
     );
 }

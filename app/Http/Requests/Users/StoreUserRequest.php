@@ -23,6 +23,9 @@ class StoreUserRequest extends FormRequest
             'branch_ids.*' => ['integer', 'exists:branches,id'],
             'default_branch_id' => ['nullable', 'integer', Rule::in($this->input('branch_ids', []))],
             'role' => ['required', 'string', Rule::exists('roles', 'name')],
+            // Defaults to true in the controller: email an invitation link rather than hand back a
+            // password. Set false only for offline handover to someone with no working mailbox.
+            'send_invitation' => ['sometimes', 'boolean'],
         ];
     }
 }

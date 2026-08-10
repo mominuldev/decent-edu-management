@@ -13,6 +13,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * filtered to the active branch on every query, and stamped with that branch_id
  * on create. Bypass deliberately (e.g. cross-branch reports) with
  * Model::query()->withoutGlobalScope('branch') or the withoutBranchScope() scope.
+ *
+ * The scope fails *closed*: with no active branch it matches nothing rather than
+ * everything. It used to skip the where clause entirely when BranchContext was
+ * unset, which made isolation depend on every controller remembering to call
+ * BranchContext::idOrFail() — the next read-only endpoint written without it
+ * would have quietly served every branch's rows. Code that legitimately runs
+ * without a branch (console commands, cross-branch reports, a webhook resolving
+ * its own tenant) says so with withoutBranchScope(), which is the point: the
+ * bypass is visible in the query rather than implied by the absence of a
+ * request.
  */
 trait BelongsToBranch
 {
@@ -20,9 +30,11 @@ trait BelongsToBranch
     {
         static::addGlobalScope('branch', function (Builder $builder): void {
             $branchId = app(BranchContext::class)->id();
-            if ($branchId !== null) {
-                $builder->where($builder->getModel()->getTable().'.branch_id', $branchId);
-            }
+            $table = $builder->getModel()->getTable();
+
+            $branchId === null
+                ? $builder->whereRaw('1 = 0')
+                : $builder->where($table.'.branch_id', $branchId);
         });
 
         static::creating(function (Model $model): void {

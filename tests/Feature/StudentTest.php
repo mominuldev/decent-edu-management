@@ -8,6 +8,7 @@ use App\Models\Academic\SchoolClass;
 use App\Models\Academic\Section;
 use App\Models\Academic\Shift;
 use App\Models\Branch;
+use App\Models\Imports\ImportBatch;
 use App\Models\Organization;
 use App\Models\Students\Student;
 use App\Models\User;
@@ -111,7 +112,9 @@ class StudentTest extends TestCase
             ],
         ]);
 
-        $response->assertOk();
+        // 202: the import is queued. On the `sync` queue used by the suite the job has already
+        // run by the time this returns, so the summary below is the finished one.
+        $response->assertStatus(202);
         $response->assertJsonPath('data.summary.created_count', 2);
         $response->assertJsonPath('data.summary.failed_count', 0);
         $this->assertDatabaseHas('students', ['student_uid' => 'STU-100']);
@@ -134,22 +137,22 @@ class StudentTest extends TestCase
             ],
         ]);
 
-        $response->assertOk();
+        $response->assertStatus(202);
         $response->assertJsonPath('data.summary.created_count', 1);
         $response->assertJsonPath('data.summary.failed_count', 1);
         $response->assertJsonPath('data.failed.0.student_uid', 'STU-202');
         $this->assertDatabaseHas('students', ['student_uid' => 'STU-201']);
-        // The failed row's Student was created before the Enrollment insert failed — this is a
-        // pre-existing gap (no transaction wraps the two inserts) worth knowing about, not fixing here.
-        $this->assertDatabaseHas('students', ['student_uid' => 'STU-202']);
+        // The student and its enrolment are now one transaction, so a row that fails on the
+        // enrolment leaves nothing behind. This used to create an orphaned student.
+        $this->assertDatabaseMissing('students', ['student_uid' => 'STU-202']);
     }
 
-    public function test_bulk_register_rejects_more_than_one_hundred_students(): void
+    public function test_bulk_register_rejects_a_file_beyond_the_row_cap(): void
     {
         $this->actingAsSuperAdmin($this->branch);
 
         $students = [];
-        for ($i = 0; $i < 101; $i++) {
+        for ($i = 0; $i < ImportBatch::MAX_ROWS + 1; $i++) {
             $students[] = [
                 'student_uid' => "STU-BULK-{$i}",
                 'name' => "Student {$i}",

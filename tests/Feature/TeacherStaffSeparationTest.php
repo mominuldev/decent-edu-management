@@ -143,7 +143,7 @@ class TeacherStaffSeparationTest extends TestCase
             ."T-101,Karim Mia,assistant teacher,male,2024-02-01,31000\n");
 
         $this->post('/api/v1/hr/teachers/import', ['file' => $file])
-            ->assertOk()
+            ->assertStatus(202)
             ->assertJsonPath('data.summary.created_count', 2)
             ->assertJsonPath('data.summary.failed_count', 0);
 
@@ -159,7 +159,7 @@ class TeacherStaffSeparationTest extends TestCase
             .",Missing Uid,Assistant Teacher,male,2024-01-01,30000\n"
             ."T-202,Unknown Designation,Head Chef,male,2024-01-01,30000\n");
 
-        $response = $this->post('/api/v1/hr/teachers/import', ['file' => $file])->assertOk();
+        $response = $this->post('/api/v1/hr/teachers/import', ['file' => $file])->assertStatus(202);
 
         $response->assertJsonPath('data.summary.created_count', 1)
             ->assertJsonPath('data.summary.failed_count', 2);
@@ -175,7 +175,7 @@ class TeacherStaffSeparationTest extends TestCase
             ."T-300,First,Assistant Teacher,male,2024-01-01,30000\n"
             ."T-300,Second,Assistant Teacher,male,2024-01-01,30000\n");
 
-        $response = $this->post('/api/v1/hr/teachers/import', ['file' => $file])->assertOk();
+        $response = $this->post('/api/v1/hr/teachers/import', ['file' => $file])->assertStatus(202);
 
         $response->assertJsonPath('data.summary.created_count', 1)
             ->assertJsonPath('data.summary.failed_count', 1);
@@ -195,7 +195,7 @@ class TeacherStaffSeparationTest extends TestCase
         $file = $this->csv($this->header()."S-400,Office Person,Assistant Teacher,male,2024-01-01,20000\n");
 
         $this->post('/api/v1/hr/staff/import', ['file' => $file])
-            ->assertOk()
+            ->assertStatus(202)
             ->assertJsonPath('data.summary.created_count', 1);
 
         $this->assertSame(1, Employee::staff()->count());

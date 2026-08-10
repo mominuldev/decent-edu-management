@@ -16,6 +16,7 @@ use App\Services\Cms\Blocks\BlockRegistry;
 use App\Services\Sms\LogSmsGateway;
 use App\Services\Sms\SmsGatewayInterface;
 use App\Support\BranchContext;
+use App\Support\Permissions;
 use App\Support\PortalContext;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -26,6 +27,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Spatie\Permission\Exceptions\PermissionDoesNotExist;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -92,6 +94,33 @@ class AppServiceProvider extends ServiceProvider
         // Super Admin bypasses every permission:/role: check — branch scoping already
         // guarantees row-level isolation, so this doesn't widen access across branches.
         Gate::before(fn (User $user) => $user->hasRole('Super Admin') ? true : null);
+
+        // `<module>.manage` implies `<module>.view`.
+        //
+        // Done at the Gate rather than by back-filling grants, so an installation that upgrades
+        // without re-running the seeder keeps working: a role holding only `fees.manage` still
+        // passes a `fees.view` check. Spatie's permission middleware resolves through `canAny()`,
+        // so this covers route gates, policies and `$user->can()` alike.
+        //
+        // Returns null, never false, when it has no opinion — a `false` from a `before` callback
+        // is a hard denial that would override the ordinary permission check. And it asks
+        // `hasPermissionTo()` rather than `can()`: `can()` re-enters the Gate, which would call
+        // this callback again, forever.
+        Gate::before(function (User $user, string $ability) {
+            $implied = Permissions::impliedBy($ability);
+
+            if ($implied === null) {
+                return null;
+            }
+
+            // Throws when the permission has never been defined (a fresh database, a module whose
+            // permissions were not seeded). That is "no opinion", not "denied".
+            try {
+                return $user->hasPermissionTo($implied, 'web') ? true : null;
+            } catch (PermissionDoesNotExist) {
+                return null;
+            }
+        });
 
         // ->uncompromised() calls the HaveIBeenPwned API — skip it outside production so local
         // dev/tests don't depend on outbound network access.

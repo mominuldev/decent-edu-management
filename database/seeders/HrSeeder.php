@@ -9,8 +9,13 @@ use App\Models\Hr\Designation;
 use App\Models\Hr\Employee;
 use App\Models\Hr\HrSection;
 use App\Models\Hr\SubjectTeacher;
+use App\Models\User;
+use App\Support\BranchContext;
 use Faker\Factory as Faker;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 class HrSeeder extends Seeder
 {
@@ -35,6 +40,10 @@ class HrSeeder extends Seeder
         foreach ($branches as $branch) {
             $this->command->info("Seeding HR data for branch: {$branch->name}");
 
+            // The BelongsToBranch scope matches nothing with no active branch, so the
+            // designation/section lookups below would find nothing. Name the branch first.
+            app(BranchContext::class)->set($branch->id);
+
             // Create designations
             $this->createDesignations($branch, $faker);
 
@@ -54,7 +63,65 @@ class HrSeeder extends Seeder
             $this->createSubjectTeachers($branch, $subjects, $classConfigs, $faker);
         }
 
+        // One teacher who can actually sign in, so `migrate:fresh --seed` produces a demonstrable
+        // teacher surface and not just employment records nobody can log in as.
+        $this->linkDemoTeacherLogin($branches->first());
+
+        app(BranchContext::class)->set(null);
+
         $this->command->info('HR data seeded successfully.');
+    }
+
+    /**
+     * Give the first teacher in the demo branch a login, so the self-service screens have someone
+     * to be. Password matches the demo admin's; the role is Teacher, which lands on /my.
+     */
+    private function linkDemoTeacherLogin(Branch $branch): void
+    {
+        app(BranchContext::class)->set($branch->id);
+
+        // Prefer a teacher who actually has subject assignments. Taking the first teacher by id
+        // produced a login that could see a class teacher's register but could not set homework or
+        // enter marks anywhere — the record-level policies correctly refused, and the demo could
+        // not demonstrate the feature it exists to show. Falls back to any teacher so a branch with
+        // no assignments still gets a login.
+        $teacher = Employee::where('branch_id', $branch->id)
+            ->where('employee_type', 'teacher')
+            ->whereNull('user_id')
+            ->whereHas('subjectTeachers')
+            ->orderBy('id')
+            ->first()
+            ?? Employee::where('branch_id', $branch->id)
+                ->where('employee_type', 'teacher')
+                ->whereNull('user_id')
+                ->orderBy('id')
+                ->first();
+
+        if (! $teacher) {
+            return;
+        }
+
+        $user = User::firstOrCreate(
+            ['email' => 'teacher@decentedu.test'],
+            [
+                'organization_id' => $branch->organization_id,
+                'name' => $teacher->name,
+                'password' => Hash::make('password'),
+                'status' => true,
+            ],
+        );
+
+        $user->branches()->syncWithoutDetaching([$branch->id => ['is_default' => true]]);
+
+        app(PermissionRegistrar::class)->setPermissionsTeamId($branch->id);
+        $role = Role::firstOrCreate(['name' => 'Teacher', 'guard_name' => 'web']);
+        if (! $user->hasRole($role)) {
+            $user->assignRole($role);
+        }
+
+        $teacher->forceFill(['user_id' => $user->id])->save();
+
+        $this->command->info("Demo teacher login: teacher@decentedu.test / password (linked to {$teacher->employee_uid}).");
     }
 
     /**

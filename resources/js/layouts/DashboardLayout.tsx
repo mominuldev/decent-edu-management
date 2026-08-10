@@ -1,80 +1,19 @@
 import { useState, type ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
-import {
-    LayoutDashboard, UserPlus, GraduationCap, BookOpen, Users, CalendarCheck,
-    CalendarClock, ClipboardList, Trophy, Wallet, Landmark, MessageSquare,
-    IdCard, Globe, ShieldCheck, Settings, Search, Bell, Menu, X, Sun, Moon,
-    ChevronDown, LogOut, History, Briefcase, Banknote, FileQuestion, KeyRound, Sparkles,
-} from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { GraduationCap, Menu, X, Sun, Moon, ChevronDown, LogOut, Search } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useTheme } from '@/app/theme';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { listSetup } from '@/features/academic/api';
+import { nav, visibleNav } from '@/app/nav';
 import { IconButton } from '@/components/ui';
-
-type Item = { to: string; label: string; icon: typeof LayoutDashboard };
-type Group = { heading?: string; items: Item[] };
-
-const nav: Group[] = [
-    {
-        items: [
-            { to: '/', label: 'Dashboard', icon: LayoutDashboard },
-            { to: '/assistant', label: 'Assistant', icon: Sparkles },
-        ],
-    },
-    {
-        heading: 'Academic',
-        items: [
-            { to: '/admissions', label: 'Admissions', icon: UserPlus },
-            { to: '/students', label: 'Students', icon: GraduationCap },
-            { to: '/portal-accounts', label: 'Portal Logins', icon: KeyRound },
-            { to: '/academic', label: 'Academic Setup', icon: BookOpen },
-        ],
-    },
-    {
-        heading: 'People',
-        items: [
-            { to: '/hr/teachers', label: 'Teachers', icon: GraduationCap },
-            { to: '/hr/staff', label: 'Staff', icon: Users },
-            { to: '/hr', label: 'HR Setup', icon: Briefcase },
-            { to: '/attendance', label: 'Attendance', icon: CalendarCheck },
-        ],
-    },
-    {
-        heading: 'Assessment',
-        items: [
-            { to: '/routines', label: 'Routines', icon: CalendarClock },
-            { to: '/exams', label: 'Examinations', icon: ClipboardList },
-            { to: '/results', label: 'Results', icon: Trophy },
-            { to: '/questions', label: 'Question Bank', icon: FileQuestion },
-        ],
-    },
-    {
-        heading: 'Finance',
-        items: [
-            { to: '/fees', label: 'Fees', icon: Wallet },
-            { to: '/payroll', label: 'Payroll', icon: Banknote },
-            { to: '/accounting', label: 'Accounting', icon: Landmark },
-        ],
-    },
-    {
-        heading: 'Engagement',
-        items: [
-            { to: '/messaging', label: 'SMS & Notices', icon: MessageSquare },
-            { to: '/credentials', label: 'Credentials', icon: IdCard },
-            { to: '/cms', label: 'CMS', icon: Globe },
-        ],
-    },
-    {
-        heading: 'System',
-        items: [
-            { to: '/users', label: 'Users & Roles', icon: ShieldCheck },
-            { to: '/audit-log', label: 'Audit Log', icon: History },
-            { to: '/settings', label: 'Settings', icon: Settings },
-        ],
-    },
-];
+import { CommandPalette, useCommandPalette } from '@/features/search/CommandPalette';
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
+    const { can } = useAuth();
+    const groups = visibleNav(nav, can);
+
     return (
         <div className="flex h-full flex-col">
             {/* brand */}
@@ -91,7 +30,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             </div>
 
             <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-6 pt-2">
-                {nav.map((group, gi) => (
+                {groups.map((group, gi) => (
                     <div key={gi}>
                         {group.heading && (
                             <div className="px-3 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-faint">
@@ -215,29 +154,67 @@ function BranchSwitcher() {
     );
 }
 
-function Topbar({ onMenu }: { onMenu: () => void }) {
+/**
+ * The academic year this branch is working in, for the header chip.
+ *
+ * The chip used to read a hardcoded "Session 2026" — actively misleading in a system whose whole
+ * point is multi-year academic data. Fetched only when the user can read academic setup; everyone
+ * else simply gets no chip rather than a 403 on every page load.
+ */
+function SessionChip() {
+    const { can } = useAuth();
+    const enabled = can('academic.manage');
+
+    const { data } = useQuery({
+        queryKey: ['academic-years', 'current'],
+        queryFn: () => listSetup('academic-years'),
+        enabled,
+        staleTime: 5 * 60_000,
+    });
+
+    const current = data?.find((y) => y.is_current) ?? data?.[0];
+
+    if (!current) return null;
+
+    return (
+        <span className="hidden rounded-lg bg-surface-2 px-2.5 py-1 text-[11.5px] font-semibold text-muted sm:block">
+            Session <span className="text-fg">{current.name}</span>
+        </span>
+    );
+}
+
+/**
+ * The notification bell is still deliberately absent: it had no `onClick` and a hardcoded red dot
+ * that reported unread items forever, and there is no notifications table behind it yet (M6). A
+ * control that lies is worse than an absent one.
+ *
+ * The search field is back, because now it does something — see W11's command palette.
+ */
+function Topbar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () => void }) {
     const { theme, toggle } = useTheme();
+    const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+
     return (
         <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border bg-bg/80 px-4 backdrop-blur-md sm:px-6">
             <IconButton className="lg:hidden" aria-label="Open menu" onClick={onMenu}><Menu size={20} /></IconButton>
 
-            <div className="hidden items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 md:flex md:w-72">
-                <Search size={16} className="text-faint" />
-                <input
-                    placeholder="Search students, staff, invoices…"
-                    className="w-full bg-transparent text-[13px] text-fg outline-none placeholder:text-faint"
-                />
-            </div>
+            {/* A button, not an input: it opens the palette, which owns the real field. Making it
+                look like a box that you can also type into would be two focus targets for one job. */}
+            <button
+                onClick={onSearch}
+                className="hidden items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-left text-[13px] text-faint hover:bg-surface-2 md:flex md:w-72"
+            >
+                <Search size={16} />
+                <span className="flex-1 truncate">Search students, staff, receipts…</span>
+                <kbd className="rounded-md border border-border bg-surface-2 px-1.5 py-0.5 text-[10.5px] font-semibold text-muted">
+                    {isMac ? '⌘' : 'Ctrl '}K
+                </kbd>
+            </button>
 
             <div className="ml-auto flex items-center gap-2">
-                <span className="hidden rounded-lg bg-surface-2 px-2.5 py-1 text-[11.5px] font-semibold text-muted sm:block">
-                    Session <span className="text-fg">2026</span>
-                </span>
+                <IconButton className="md:hidden" aria-label="Search" onClick={onSearch}><Search size={19} /></IconButton>
+                <SessionChip />
                 <BranchSwitcher />
-                <IconButton aria-label="Notifications" className="relative">
-                    <Bell size={19} />
-                    <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-bg" />
-                </IconButton>
                 <IconButton aria-label="Toggle theme" onClick={toggle}>
                     {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
                 </IconButton>
@@ -248,6 +225,8 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
 
 export function DashboardLayout({ children }: { children: ReactNode }) {
     const [mobileOpen, setMobileOpen] = useState(false);
+    const palette = useCommandPalette();
+
     return (
         <div className="min-h-screen bg-bg">
             {/* desktop sidebar */}
@@ -269,9 +248,11 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
             )}
 
             <div className="lg:pl-64">
-                <Topbar onMenu={() => setMobileOpen(true)} />
+                <Topbar onMenu={() => setMobileOpen(true)} onSearch={() => palette.setOpen(true)} />
                 <main className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8">{children}</main>
             </div>
+
+            <CommandPalette open={palette.open} onClose={() => palette.setOpen(false)} />
         </div>
     );
 }
