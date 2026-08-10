@@ -56,6 +56,8 @@ mixed with confirmed facts.
 | 10 | [Roadmap, Risks & Open Questions](./10-roadmap-risks-open-questions.md) | Phase 14 |
 | 12 | [Acadion Competitive Comparison](./12-acadion-competitive-comparison.html) | Post-launch review |
 | 13 | [Improvement Plan](./13-improvement-plan.md) | Post-launch build plan |
+| — | [Application Review](../school-management-app-review.html) | UX / feature / architecture review of the shipped app |
+| 14 | [Improvement Plan — post-review hardening](./14-improvement-plan.md) | Correctness, trust & surface plan (sourced from the review) |
 | — | [`openapi.json`](./openapi.json) | Generated API contract — run `php artisan api:contract` to refresh it and the Postman collection |
 
 The final consolidated architecture document (Phase 15, all 22 sections) is the union of these files;

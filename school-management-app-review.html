@@ -1,0 +1,1594 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DecentEdu — School Management Application Review</title>
+<style>
+/* ---------- tokens ---------- */
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --surface-2:#f1f3f6; --border:#e2e6ec; --border-strong:#cfd6e0;
+  --fg:#111827; --muted:#4b5563; --faint:#6b7280;
+  --brand:#1d4ed8; --brand-soft:#eaf0ff;
+  --crit:#b42318; --crit-bg:#fdecea; --high:#b54708; --high-bg:#fdf1e3;
+  --med:#854d0e; --med-bg:#fdf6e3; --low:#334155; --low-bg:#eef1f5;
+  --ok:#166534; --ok-bg:#e8f5ec;
+  --shadow:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.06);
+  --shadow-lg:0 4px 16px rgba(16,24,40,.08);
+  --radius:14px;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+ :root{
+  --bg:#0d1117; --surface:#151b23; --surface-2:#1c232d; --border:#2a323d; --border-strong:#3a4350;
+  --fg:#e8edf4; --muted:#a8b3c2; --faint:#8b95a4;
+  --brand:#6b9bff; --brand-soft:#17233d;
+  --crit:#ff8b80; --crit-bg:#2c1614; --high:#f5b96b; --high-bg:#2a1e10;
+  --med:#e8cf85; --med-bg:#241f10; --low:#a8b3c2; --low-bg:#1c232d;
+  --ok:#79d69f; --ok-bg:#12271a;
+  --shadow:0 1px 2px rgba(0,0,0,.4); --shadow-lg:0 4px 18px rgba(0,0,0,.45);
+ }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; scroll-padding-top:76px}
+body{
+  margin:0; background:var(--bg); color:var(--fg);
+  font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,h4{line-height:1.25; margin:0; letter-spacing:-.015em}
+p{margin:0 0 .85em}
+a{color:var(--brand)}
+code{font-family:var(--mono); font-size:.86em; background:var(--surface-2); border:1px solid var(--border);
+     padding:.1em .4em; border-radius:5px; white-space:nowrap}
+
+/* ---------- layout ---------- */
+.wrap{max-width:1180px; margin:0 auto; padding:0 20px}
+section{padding:44px 0; border-top:1px solid var(--border)}
+section:first-of-type{border-top:0}
+.sec-head{margin-bottom:22px}
+.sec-head h2{font-size:26px; display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+.sec-head .n{font:600 12px/1 var(--mono); color:var(--brand); background:var(--brand-soft);
+  border:1px solid var(--border); padding:6px 9px; border-radius:7px; letter-spacing:.08em}
+.sec-head p{color:var(--muted); margin:10px 0 0; max-width:78ch; font-size:15px}
+
+/* ---------- header ---------- */
+header.hero{background:var(--surface); border-bottom:1px solid var(--border); padding:44px 0 38px}
+.eyebrow{font:600 11.5px/1 var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--faint)}
+header.hero h1{font-size:clamp(28px,4.4vw,42px); margin:14px 0 12px}
+header.hero .sub{color:var(--muted); max-width:82ch; font-size:16px}
+.meta{display:flex; flex-wrap:wrap; gap:8px; margin-top:20px}
+.meta span{font-size:12.5px; color:var(--muted); background:var(--surface-2);
+  border:1px solid var(--border); border-radius:999px; padding:5px 12px}
+
+/* ---------- sticky nav ---------- */
+nav.toc{position:sticky; top:0; z-index:50; background:var(--surface);
+  border-bottom:1px solid var(--border); overflow-x:auto; -webkit-overflow-scrolling:touch}
+nav.toc ul{display:flex; gap:2px; list-style:none; margin:0; padding:0 20px; max-width:1180px;
+  margin-inline:auto; white-space:nowrap}
+nav.toc a{display:block; padding:13px 12px; font-size:13.5px; font-weight:600;
+  color:var(--muted); text-decoration:none; border-bottom:2px solid transparent}
+nav.toc a:hover{color:var(--fg); border-bottom-color:var(--border-strong)}
+
+/* ---------- cards / grids ---------- */
+.grid{display:grid; gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  padding:20px; box-shadow:var(--shadow)}
+.card h3{font-size:16px; margin-bottom:8px}
+.card p:last-child{margin-bottom:0}
+.card .lede{font-size:14.5px; color:var(--muted)}
+
+/* ---------- score ---------- */
+.scorewrap{display:flex; gap:26px; align-items:center; flex-wrap:wrap;
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  padding:26px; box-shadow:var(--shadow-lg)}
+.ring{flex:0 0 auto; position:relative; width:152px; height:152px}
+.ring svg{transform:rotate(-90deg); display:block}
+.ring .num{position:absolute; inset:0; display:grid; place-items:center; text-align:center}
+.ring .num b{display:block; font-size:38px; font-weight:800; letter-spacing:-.03em}
+.ring .num span{display:block; font-size:11.5px; color:var(--faint); font-weight:600;
+  text-transform:uppercase; letter-spacing:.1em; margin-top:2px}
+.scoretext{flex:1 1 320px; min-width:280px}
+.scoretext h3{font-size:19px; margin-bottom:8px}
+.scoretext p{font-size:15px; color:var(--muted)}
+
+.bars{display:grid; gap:14px; margin-top:6px}
+.bar-row{display:grid; grid-template-columns:minmax(130px,1fr) 1fr auto; gap:14px; align-items:center}
+.bar-row .lbl{font-size:13.5px; font-weight:600}
+.track{height:9px; background:var(--surface-2); border-radius:999px; overflow:hidden;
+  border:1px solid var(--border)}
+.fill{height:100%; border-radius:999px}
+.bar-row .val{font:700 13.5px/1 var(--mono); min-width:42px; text-align:right}
+.f-hi{background:linear-gradient(90deg,#15803d,#22c55e)}
+.f-md{background:linear-gradient(90deg,#b45309,#f59e0b)}
+.f-lo{background:linear-gradient(90deg,#b42318,#ef4444)}
+
+/* ---------- badges ---------- */
+.b{display:inline-block; font-size:11px; font-weight:800; letter-spacing:.07em;
+  text-transform:uppercase; padding:4px 9px; border-radius:6px; border:1px solid transparent;
+  white-space:nowrap; vertical-align:middle}
+.b-crit{color:var(--crit); background:var(--crit-bg); border-color:currentColor}
+.b-high{color:var(--high); background:var(--high-bg); border-color:currentColor}
+.b-med{color:var(--med); background:var(--med-bg); border-color:currentColor}
+.b-low{color:var(--low); background:var(--low-bg); border-color:var(--border-strong)}
+.b-ok{color:var(--ok); background:var(--ok-bg); border-color:currentColor}
+.b-neutral{color:var(--muted); background:var(--surface-2); border-color:var(--border)}
+
+/* ---------- tables ---------- */
+.tablewrap{overflow-x:auto; border:1px solid var(--border); border-radius:var(--radius);
+  background:var(--surface); box-shadow:var(--shadow)}
+table{border-collapse:collapse; width:100%; min-width:680px; font-size:14px}
+caption{text-align:left; padding:14px 18px 0; font-weight:700; font-size:15px}
+th,td{padding:12px 16px; text-align:left; vertical-align:top; border-bottom:1px solid var(--border)}
+th{background:var(--surface-2); font-size:11.5px; text-transform:uppercase; letter-spacing:.08em;
+  color:var(--muted); font-weight:700; position:sticky; top:0}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:var(--surface-2)}
+td.nowrap{white-space:nowrap}
+
+/* ---------- findings ---------- */
+.finding{background:var(--surface); border:1px solid var(--border); border-left:4px solid var(--border-strong);
+  border-radius:var(--radius); padding:20px; box-shadow:var(--shadow); margin-bottom:16px}
+.finding.crit{border-left-color:var(--crit)}
+.finding.high{border-left-color:var(--high)}
+.finding.med{border-left-color:var(--med)}
+.finding.low{border-left-color:var(--low)}
+.finding .top{display:flex; gap:10px; align-items:flex-start; flex-wrap:wrap; margin-bottom:12px}
+.finding .top h3{font-size:17px; flex:1 1 300px; min-width:240px}
+.finding dl{display:grid; grid-template-columns:auto 1fr; gap:8px 16px; margin:0; font-size:14.5px}
+.finding dt{font-weight:700; color:var(--faint); font-size:11.5px; text-transform:uppercase;
+  letter-spacing:.07em; padding-top:3px; white-space:nowrap}
+.finding dd{margin:0; color:var(--muted)}
+.finding dd strong{color:var(--fg); font-weight:600}
+@media (max-width:620px){
+  .finding dl{grid-template-columns:1fr; gap:3px 0}
+  .finding dt{margin-top:9px}
+}
+.ref{font-family:var(--mono); font-size:12.5px; color:var(--faint); margin-top:12px;
+  padding-top:10px; border-top:1px dashed var(--border); word-break:break-word}
+
+/* ---------- lists ---------- */
+ul.clean{list-style:none; padding:0; margin:0; display:grid; gap:10px}
+ul.clean li{display:flex; gap:10px; font-size:14.5px; color:var(--muted); align-items:flex-start}
+ul.clean li::before{content:"▸"; color:var(--brand); font-weight:700; flex:0 0 auto; line-height:1.5}
+ul.clean li strong{color:var(--fg); font-weight:650}
+
+/* ---------- roadmap ---------- */
+.phase{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  padding:22px; box-shadow:var(--shadow); position:relative; overflow:hidden}
+.phase::before{content:""; position:absolute; inset:0 auto 0 0; width:4px}
+.phase.p1::before{background:var(--crit)} .phase.p2::before{background:var(--high)}
+.phase.p3::before{background:var(--brand)} .phase.p4::before{background:var(--ok)}
+.phase h3{font-size:17px; margin-bottom:4px}
+.phase .when{font-size:12px; color:var(--faint); font-weight:600; text-transform:uppercase;
+  letter-spacing:.08em; margin-bottom:14px}
+
+/* ---------- top10 ---------- */
+.top10{display:grid; gap:12px; counter-reset:t}
+.t-item{display:grid; grid-template-columns:auto 1fr auto; gap:16px; align-items:center;
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  padding:16px 18px; box-shadow:var(--shadow)}
+.t-item .rank{counter-increment:t; font:800 17px/1 var(--mono); color:var(--brand);
+  background:var(--brand-soft); border:1px solid var(--border); width:38px; height:38px;
+  border-radius:9px; display:grid; place-items:center}
+.t-item .rank::before{content:counter(t)}
+.t-item .body h4{font-size:15.5px; margin-bottom:3px}
+.t-item .body p{margin:0; font-size:13.5px; color:var(--muted)}
+@media (max-width:620px){
+  .t-item{grid-template-columns:auto 1fr; }
+  .t-item .badgecell{grid-column:2; justify-self:start}
+}
+
+/* ---------- matrix ---------- */
+.matrix{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px}
+.qbox{border:1px solid var(--border); border-radius:var(--radius); padding:16px; background:var(--surface)}
+.qbox .qh{font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.08em;
+  margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid var(--border)}
+.qbox ol{margin:0; padding-left:20px; font-size:13.5px; color:var(--muted); display:grid; gap:6px}
+.q1 .qh{color:var(--crit)} .q2 .qh{color:var(--high)}
+.q3 .qh{color:var(--brand)} .q4 .qh{color:var(--faint)}
+
+.callout{background:var(--brand-soft); border:1px solid var(--border); border-left:4px solid var(--brand);
+  border-radius:var(--radius); padding:18px 20px; font-size:14.5px; color:var(--muted)}
+.callout strong{color:var(--fg)}
+
+footer{border-top:1px solid var(--border); background:var(--surface); padding:30px 0; margin-top:20px}
+footer p{font-size:13px; color:var(--faint); margin:0}
+
+@media print{
+  nav.toc{display:none} body{background:#fff}
+  .card,.finding,.phase,.t-item,.tablewrap{box-shadow:none; break-inside:avoid}
+  section{break-inside:auto}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Application Review · Verified against source</div>
+    <h1>DecentEdu — School Management ERP</h1>
+    <p class="sub">A UX, feature, functionality and architecture review of the Laravel 13 API + React 19 SPA
+    rebuild of “Safe Eduman”, a multi-branch school/college ERP for the Bangladeshi education system.
+    Every finding below was verified by reading the code, running the test suite, building the frontend,
+    or executing a probe against the running application — no claim is inferred from documentation alone.</p>
+    <div class="meta">
+      <span>Branch <code>research-improve</code></span>
+      <span>449 API routes</span>
+      <span>104 controllers · 107 models · 47 migrations</span>
+      <span>28,677 LOC PHP · 32,013 LOC TS/TSX</span>
+      <span>443 tests passing</span>
+      <span>Reviewed 10 Aug 2026</span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Report sections">
+  <ul>
+    <li><a href="#summary">Summary</a></li>
+    <li><a href="#scores">Scores</a></li>
+    <li><a href="#strengths">Strengths</a></li>
+    <li><a href="#critical">Critical Issues</a></li>
+    <li><a href="#ux">UX Findings</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#architecture">Architecture</a></li>
+    <li><a href="#security">Security</a></li>
+    <li><a href="#performance">Performance</a></li>
+    <li><a href="#workflows">Workflows</a></li>
+    <li><a href="#missing">Missing</a></li>
+    <li><a href="#matrix">Priority Matrix</a></li>
+    <li><a href="#roles">By Role</a></li>
+    <li><a href="#roadmap">Roadmap</a></li>
+    <li><a href="#top10">Top 10</a></li>
+    <li><a href="#conclusion">Conclusion</a></li>
+  </ul>
+</nav>
+
+<!-- ============ EXECUTIVE SUMMARY ============ -->
+<section id="summary">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2><span class="n">01</span> Executive Summary</h2>
+    </div>
+
+    <div class="grid g2" style="margin-bottom:20px">
+      <div class="card">
+        <h3>What this application is</h3>
+        <p class="lede">A modular monolith covering an unusually complete ERP surface: admissions with a
+        merit-based selection engine, students and enrolment, HR with a Teacher/Staff split, routines,
+        biometric-capable attendance, a full examinations pipeline (mark configuration → general/final/merit
+        processing → marksheets, tabulation, admit cards), fees with online payment across bKash/Nagad/SSLCommerz,
+        payroll posting to a general ledger, accounting with vouchers and a cashbook, SMS messaging and campaigns,
+        credentials, a question bank, a starter-grade CMS with a public rendered site, a guardian/student portal,
+        an AI assistant, and a mobile-ready token API.</p>
+      </div>
+      <div class="card">
+        <h3>The headline</h3>
+        <p class="lede"><strong>The backend is materially stronger than the frontend.</strong> The API layer shows
+        genuine engineering judgement — idempotent payment settlement under concurrent callbacks, structural
+        (rather than permission-based) isolation between staff and family logins, a queue-backed report subsystem,
+        and 443 passing tests. The React SPA has a handsome shell but has not kept pace: the primary dashboard
+        renders <em>hardcoded sample data</em>, navigation ignores the permission system that the API enforces,
+        and the shared component library is 93 lines against 32,000 lines of feature code.</p>
+      </div>
+    </div>
+
+    <div class="callout">
+      <strong>Bottom line.</strong> This is a well-architected system roughly two focused sprints away from being
+      genuinely production-credible. There are four issues that must be fixed before it is trusted with a real
+      school's money and records — a fabricated dashboard, sessions that survive account deactivation, a receipt
+      numbering scheme that collides under concurrency, and the absence of any link between an employee record and
+      a login. None of them are deep architectural faults; all four are contained, well-understood, and fixable
+      without restructuring.
+    </div>
+  </div>
+</section>
+
+<!-- ============ SCORES ============ -->
+<section id="scores">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2><span class="n">02</span> Overall &amp; Category Scores</h2>
+      <p>Scored against what a multi-branch school ERP entering production needs — not against a greenfield prototype.</p>
+    </div>
+
+    <div class="scorewrap" style="margin-bottom:26px">
+      <div class="ring">
+        <svg width="152" height="152" viewBox="0 0 152 152" role="img" aria-label="Overall score 7.0 out of 10">
+          <circle cx="76" cy="76" r="66" fill="none" stroke="var(--surface-2)" stroke-width="14"/>
+          <circle cx="76" cy="76" r="66" fill="none" stroke="#f59e0b" stroke-width="14"
+                  stroke-linecap="round" stroke-dasharray="414.7" stroke-dashoffset="124.4"/>
+        </svg>
+        <div class="num"><b>7.0</b><span>Overall</span></div>
+      </div>
+      <div class="scoretext">
+        <h3>Strong foundations, an unfinished surface</h3>
+        <p>Feature completeness and backend architecture carry the score. Mobile responsiveness, workflow
+        coverage for teachers, and day-one UX honesty pull it down. The gap between the two halves is the
+        single most actionable thing in this report: the API already exposes almost everything the UI needs
+        to fix its own worst problems.</p>
+      </div>
+    </div>
+
+    <div class="bars">
+      <div class="bar-row"><span class="lbl">Feature completeness</span><span class="track"><span class="fill f-hi" style="width:85%"></span></span><span class="val">8.5</span></div>
+      <div class="bar-row"><span class="lbl">Security</span><span class="track"><span class="fill f-hi" style="width:75%"></span></span><span class="val">7.5</span></div>
+      <div class="bar-row"><span class="lbl">Architecture</span><span class="track"><span class="fill f-hi" style="width:75%"></span></span><span class="val">7.5</span></div>
+      <div class="bar-row"><span class="lbl">Code maintainability</span><span class="track"><span class="fill f-md" style="width:70%"></span></span><span class="val">7.0</span></div>
+      <div class="bar-row"><span class="lbl">Scalability</span><span class="track"><span class="fill f-md" style="width:70%"></span></span><span class="val">7.0</span></div>
+      <div class="bar-row"><span class="lbl">UX / Usability</span><span class="track"><span class="fill f-md" style="width:65%"></span></span><span class="val">6.5</span></div>
+      <div class="bar-row"><span class="lbl">Performance</span><span class="track"><span class="fill f-md" style="width:60%"></span></span><span class="val">6.0</span></div>
+      <div class="bar-row"><span class="lbl">User workflow</span><span class="track"><span class="fill f-md" style="width:60%"></span></span><span class="val">6.0</span></div>
+      <div class="bar-row"><span class="lbl">Mobile responsiveness</span><span class="track"><span class="fill f-lo" style="width:55%"></span></span><span class="val">5.5</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ STRENGTHS ============ -->
+<section id="strengths">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2><span class="n">03</span> Strengths</h2>
+      <p>These are load-bearing and should be protected during any refactor.</p>
+    </div>
+
+    <div class="grid g2">
+      <div class="card">
+        <h3><span class="b b-ok">Verified</span> &nbsp;Payment settlement is genuinely correct</h3>
+        <p class="lede"><code>PaymentSettlement::settle()</code> locks the intent row, short-circuits replays via
+        <code>fee_collection_id</code>, refuses to guess when the provider's amount disagrees with the intent, and
+        deliberately leaves a succeeded-but-unreceipted payment visible for reconciliation rather than hiding it.
+        Provider authenticity is proved inside each adapter, never assumed from the request. This is the hardest
+        thing in the codebase and it is the best-executed.</p>
+        <div class="ref">app/Services/Payment/PaymentSettlement.php · app/Http/Controllers/Api/Payments/PaymentCallbackController.php</div>
+      </div>
+
+      <div class="card">
+        <h3><span class="b b-ok">Verified</span> &nbsp;Staff/family isolation is structural, not conditional</h3>
+        <p class="lede">Students and guardians live in <code>portal_users</code> on a separate <code>portal</code>
+        guard. <code>EnsureStaffAccess</code> rejects anything that is not a <code>User</code> instance;
+        <code>EnsurePortalScope</code> resolves the readable student from <code>portal_accounts</code> and rejects a
+        foreign <code>student_id</code> loudly rather than silently falling back. Isolation therefore cannot be lost
+        by a forgotten permission check — a materially better design than the role-based approach it replaced.</p>
+        <div class="ref">app/Http/Middleware/EnsureStaffAccess.php · EnsurePortalScope.php · tests/Feature/PortalIsolationTest.php</div>
+      </div>
+
+      <div class="card">
+        <h3><span class="b b-ok">Verified</span> &nbsp;Test suite is real and fast</h3>
+        <p class="lede">443 tests / 1,718 assertions pass in 17 seconds on sqlite <code>:memory:</code>, covering
+        branch scoping, portal isolation, exam contribution weighting, promotion, payments, payroll and reporting.
+        <code>vendor/bin/pint --test</code> passes clean and <code>tsc --noEmit</code> reports zero type errors.
+        This is a suite you can refactor behind.</p>
+        <div class="ref">tests/Feature/ (41 files, 10,897 LOC) · phpunit.xml</div>
+      </div>
+
+      <div class="card">
+        <h3><span class="b b-ok">Verified</span> &nbsp;Consistent API envelope and error handling</h3>
+        <p class="lede">Every endpoint responds through <code>ApiResponse::success()/error()</code>, and
+        <code>bootstrap/app.php</code> maps validation, auth, authorization, model-not-found and generic HTTP
+        exceptions into the same <code>{success, message, error_code, errors}</code> shape. The API contract is
+        generated from the routes (<code>php artisan api:contract</code>) rather than hand-maintained, so
+        <code>docs/openapi.json</code> cannot drift.</p>
+        <div class="ref">app/Support/ApiResponse.php · bootstrap/app.php · app/Console/Commands/GenerateApiContract.php</div>
+      </div>
+
+      <div class="card">
+        <h3><span class="b b-ok">Verified</span> &nbsp;Registry patterns keep trivial CRUD out of the codebase</h3>
+        <p class="lede">Setup resources (academic years, classes, shifts, sections, groups, categories, subjects,
+        designations, hr-sections, exams, short-codes, fee heads/sub-heads/waivers) are served by generic
+        <code>SetupController</code>s behind slug whitelists, and reports by a <code>ReportRegistry</code>. Adding a
+        lookup table or a report is a registry entry, not a new controller — a genuinely good call that has kept
+        104 controllers covering 449 routes.</p>
+        <div class="ref">routes/api.php · app/Support/Reporting/ReportRegistry.php</div>
+      </div>
+
+      <div class="card">
+        <h3><span class="b b-ok">Verified</span> &nbsp;Background work is properly offloaded and branch-aware</h3>
+        <p class="lede">Report generation, SMS batches, attendance punch processing and absentee notices are queued
+        jobs, and <em>every one</em> re-establishes <code>BranchContext</code> from an explicitly passed branch id
+        before touching scoped models. That discipline is easy to get wrong and was not gotten wrong here.</p>
+        <div class="ref">app/Jobs/GenerateReportArtifact.php · SendSmsBatch.php · ProcessAttendancePunches.php · SendAbsenteeAttendanceNotice.php</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CRITICAL ISSUES ============ -->
+<section id="critical">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2><span class="n">04</span> Critical Issues</h2>
+      <p>Four issues that should block a production launch. Each was reproduced or verified directly against the code.</p>
+    </div>
+
+    <div class="finding crit">
+      <div class="top">
+        <h3>C1 · The main dashboard displays fabricated data to every user</h3>
+        <span class="b b-crit">Critical</span><span class="b b-neutral">All staff roles</span>
+      </div>
+      <dl>
+        <dt>Problem</dt>
+        <dd><code>DashboardPage.tsx</code> imports <code>stats, attendanceTrend, collectionByMonth,
+        enrollmentByClass, notices, upcomingExams, recentAdmissions</code> from <code>@/data/dashboard.ts</code> —
+        a static 73-line file of invented numbers (1,284 students; ৳184,500 collected today; 91.4% attendance).
+        Only the “needs attention” panel calls the real API. The file's own header says the shapes mirror what
+        <code>/api/v1/dashboard</code> “will return once the backend module is built” — but that endpoint
+        <strong>has</strong> been built and returns real counts.</dd>
+        <dt>Why it matters</dt>
+        <dd>This is the landing screen of the application. A head teacher or accountant reads today's collection
+        figure off it and believes it. It is not a cosmetic placeholder — it is <strong>confidently wrong financial
+        and attendance reporting</strong>, and it will survive into production precisely because it looks finished.</dd>
+        <dt>Fix</dt>
+        <dd>Wire the four stat cards to the existing <code>/api/v1/dashboard</code> response. Extend that endpoint
+        with the trend series (attendance by day, collection by month, enrolment by class) — all three are single
+        <code>GROUP BY</code> queries over already-indexed columns. Delete <code>resources/js/data/dashboard.ts</code>
+        so it cannot be re-imported. Until the trends exist, render an explicit empty state rather than sample data.</dd>
+        <dt>Effort</dt><dd>1–2 days.</dd>
+      </dl>
+      <div class="ref">resources/js/features/dashboard/DashboardPage.tsx:16 · resources/js/data/dashboard.ts · app/Http/Controllers/Api/DashboardController.php</div>
+    </div>
+
+    <div class="finding crit">
+      <div class="top">
+        <h3>C2 · Deactivating a staff account does not end its sessions or revoke its tokens</h3>
+        <span class="b b-crit">Critical</span><span class="b b-neutral">Super Admin · School Admin</span>
+      </div>
+      <dl>
+        <dt>Problem</dt>
+        <dd><code>UserController::deactivate()</code> sets <code>status = false</code> and nothing else.
+        <code>AuthController::login()</code> checks <code>status</code>, but no middleware re-checks it on
+        subsequent requests. <strong>Verified by probe:</strong> a user with <code>status = false</code> holding an
+        existing session received <code>200</code> from <code>GET /api/v1/auth/me</code>. Sanctum personal access
+        tokens are likewise untouched. Note the asymmetry — <code>EnsurePortalScope</code> <em>does</em> check
+        <code>$user->status</code>, so guardian accounts are protected and staff accounts are not.</dd>
+        <dt>Why it matters</dt>
+        <dd>Deactivation is the control an administrator reaches for when a member of staff leaves or is dismissed.
+        Today it takes effect only at their next login — which a dismissed employee has no reason to perform. Their
+        current browser session, and any mobile bearer token they hold, keeps full access indefinitely.</dd>
+        <dt>Fix</dt>
+        <dd>Two parts. (1) Add a <code>status</code> check to <code>EnsureStaffAccess</code>, mirroring the portal
+        middleware — one line, and it closes the token path too. (2) In <code>deactivate()</code>, call
+        <code>$user->tokens()->delete()</code> and invalidate the user's session rows. Add a regression test
+        asserting a deactivated user's live session returns 401.</dd>
+        <dt>Effort</dt><dd>Half a day including tests.</dd>
+      </dl>
+      <div class="ref">app/Http/Controllers/Api/Users/UserController.php:97 · app/Http/Middleware/EnsureStaffAccess.php · cf. EnsurePortalScope.php:38</div>
+    </div>
+
+    <div class="finding crit">
+      <div class="top">
+        <h3>C3 · Receipt numbers are generated by row count — they collide, and the online-payment path loses the record</h3>
+        <span class="b b-crit">Critical</span><span class="b b-neutral">Accountant · Guardian</span>
+      </div>
+      <dl>
+        <dt>Problem</dt>
+        <dd><code>FeeCollector::nextReceiptNo()</code> is
+        <code>sprintf('RCPT-%06d', FeeCollection::where('branch_id',$b)->count() + 1)</code>. The count takes no
+        lock, so two collections committing concurrently in one branch compute the same number. There <em>is</em> a
+        unique index <code>(branch_id, receipt_no)</code>, so the database refuses the duplicate — meaning the
+        failure mode is not silent corruption but an <strong>unhandled <code>QueryException</code> → HTTP 500</strong>
+        and a rolled-back collection.</dd>
+        <dt>Why it matters</dt>
+        <dd>At the counter this is a confusing but recoverable error. On the online-payment path it is worse:
+        <code>PaymentSettlement::settle()</code> catches only <code>FeeCollectionException</code>. A
+        <code>QueryException</code> from the duplicate receipt propagates out of the surrounding
+        <code>DB::transaction</code>, rolling back the intent's <code>status = 'succeeded'</code> along with it.
+        The money has left the payer's account, and the intent is left looking unpaid — so it does not appear on
+        the reconciliation screen that exists to catch exactly this case. <em>The one failure the design was built
+        to surface is the one it hides.</em> This is most likely at the start of a fee deadline, when concurrency is
+        highest.</dd>
+        <dt>Fix</dt>
+        <dd>Replace count-based numbering with a per-branch sequence: either a dedicated
+        <code>branch_counters</code> row selected <code>FOR UPDATE</code> inside the existing transaction, or
+        <code>MAX(receipt_no)</code> under a row lock, or a year-prefixed sequence table. Separately — and
+        independently worth doing — widen the <code>catch</code> in <code>PaymentSettlement</code> to
+        <code>\Throwable</code>, so that <em>no</em> receipt-side failure can ever roll back the record that money
+        arrived. The same review applies to voucher numbering in Accounting.</dd>
+        <dt>Effort</dt><dd>1 day, plus a concurrency test.</dd>
+      </dl>
+      <div class="ref">app/Support/Fees/FeeCollector.php:104 · app/Services/Payment/PaymentSettlement.php:78 · database/migrations/2026_07_23_130000_create_finance_tables.php:205</div>
+    </div>
+
+    <div class="finding crit">
+      <div class="top">
+        <h3>C4 · There is no link between an employee record and a login, so no teacher can use the system as a teacher</h3>
+        <span class="b b-crit">Critical</span><span class="b b-neutral">Teacher</span>
+      </div>
+      <dl>
+        <dt>Problem</dt>
+        <dd>The <code>employees</code> table has <strong>no <code>user_id</code> column</strong> (verified), and
+        nothing anywhere in <code>app/</code> resolves an <code>Employee</code> from the authenticated user. Yet
+        “Teacher” is a seeded role, teachers are assigned to subjects
+        (<code>subject_teacher</code>), to class routines, and as class teachers
+        (<code>class_teacher_configs</code>). The two halves never meet.</dd>
+        <dt>Why it matters</dt>
+        <dd>Two consequences, one usability and one security. <strong>Usability:</strong> a teacher who logs in has
+        no “my classes”, “my timetable”, “my subjects” or “my students” — every screen asks them to select a class
+        from the full branch-wide list, and <code>GET /routines/teachers/{employeeId}</code> requires them to know
+        their own numeric employee id. <strong>Security:</strong> because ownership cannot be computed, permissions
+        cannot be scoped to it. A Teacher-role user holding <code>attendance.manage</code> can take attendance for
+        <em>any</em> class in the branch; one holding <code>examinations.manage</code> can enter and overwrite marks
+        for any subject they do not teach. The permission model has no way to express “only your own”.</dd>
+        <dt>Fix</dt>
+        <dd>Add a nullable <code>user_id</code> to <code>employees</code> with a unique index, expose it in the
+        Teacher/Staff forms (“create a login for this employee”), and add <code>User::employee()</code>. Then
+        introduce <code>currentEmployee()</code>-derived scoping: <code>/routines/me</code>,
+        <code>/attendance/my-classes</code>, and a policy on marks entry checking
+        <code>subject_teacher</code>. This unlocks the teacher role properly and is the prerequisite for the
+        finer-grained permissions in F3.</dd>
+        <dt>Effort</dt><dd>1 sprint for the link plus teacher self-service screens.</dd>
+      </dl>
+      <div class="ref">database/migrations/2026_07_23_102921_create_employees_table.php · app/Models/Hr/Employee.php · database/seeders/DemoSeeder.php:57</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ UX FINDINGS ============ -->
+<section id="ux">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2><span class="n">05</span> UX &amp; Usability Findings</h2>
+      <p>The visual shell is genuinely good — a coherent token system (<code>--fg</code>, <code>--surface</code>,
+      <code>--brand</code>), working dark mode, Plus&nbsp;Jakarta&nbsp;Sans/Instrument&nbsp;Sans pairing, tidy
+      spacing. The problems are behavioural, not aesthetic.</p>
+    </div>
+
+    <div class="finding high">
+      <div class="top">
+        <h3>U1 · Navigation is not filtered by permission — every user sees all 21 modules</h3>
+        <span class="b b-high">High</span><span class="b b-neutral">Accountant · Teacher · Staff</span>
+      </div>
+      <dl>
+        <dt>Problem</dt>
+        <dd>The sidebar in <code>DashboardLayout.tsx</code> is a static <code>nav</code> array rendered in full for
+        everyone. A <code>can()</code> helper exists in <code>AuthProvider</code> and works correctly (it is unit
+        tested), and <code>/auth/me</code> already returns the user's <code>permissions</code> array — but
+        <code>can()</code> is used in exactly <strong>two</strong> files in the whole SPA
+        (<code>UsersPanel</code>, <code>RolesPanel</code>). <code>ProtectedRoute</code> gates on authentication
+        only, never on permission.</dd>
+        <dt>Why it matters</dt>
+        <dd>An accountant sees “Users &amp; Roles”, “CMS”, “Question Bank” and “Audit Log”, clicks them, gets a
+        rendered page shell, and then a 403 from the API. The interface teaches every non-admin user that a
+        third of it is broken. It also leaks the shape of the whole system to roles that should not see it.</dd>
+        <dt>Fix</dt>
+        <dd>Add a <code>permission</code> field to each <code>nav</code> item and filter groups by
+        <code>can()</code>, dropping any group left empty. Extend <code>page()</code> in <code>router.tsx</code> to
+        take a required permission and render a proper “no access” screen instead of a broken one. Roughly 40 lines
+        against plumbing that already exists and is tested.</dd>
+        <dt>Effort</dt><dd>1 day.</dd>
+      </dl>
+      <div class="ref">resources/js/layouts/DashboardLayout.tsx:17-75 · resources/js/features/auth/AuthProvider.tsx:54 · resources/js/app/router.tsx:57</div>
+    </div>
+
+    <div class="finding high">
+      <div class="top">
+        <h3>U2 · Three prominent header controls are decorative</h3>
+        <span class="b b-high">High</span><span class="b b-neutral">All staff roles</span>
+      </div>
+      <dl>
+        <dt>Problem</dt>
+        <dd>In <code>Topbar</code>: the global search field (<em>“Search students, staff, invoices…”</em>) is a bare
+        <code>&lt;input&gt;</code> with no value, no <code>onChange</code> and no handler. The notification bell is an
+        <code>IconButton</code> with no <code>onClick</code>, carrying a <strong>hardcoded red dot</strong> that
+        signals unread items permanently. The academic session chip reads <code>Session 2026</code> as a literal
+        string, not from the active academic year.</dd>
+        <dt>Why it matters</dt>
+        <dd>Global search is the single highest-value affordance in an ERP — a registrar looking up one student by
+        name is the most common task in the building, and here it is a dead end in the most prominent position on
+        screen. A permanently-lit notification badge trains users to ignore notifications. A hardcoded year is
+        actively misleading in a system whose whole point is multi-year academic data.</dd>
+        <dt>Fix</dt>
+        <dd>Either implement or remove — a removed control is better than a lying one. For search, a
+        <code>GET /v1/search?q=</code> spanning students, employees and receipts, rendered as a command palette
+        (⌘K), would be the highest-leverage single addition in this report. For notifications, there is no
+        notification table at all (see M6); hide the bell until there is. Bind the session chip to
+        <code>academic-years</code>, which the SPA already fetches on several pages.</dd>
+        <dt>Effort</dt><dd>Removal: 1 hour. Global search: 3–4 days.</dd>
+      </dl>
+      <div class="ref">resources/js/layouts/DashboardLayout.tsx:219-245</div>
+    </div>
+
+    <div class="finding high">
+      <div class="top">
+        <h3>U3 · Responsive design stops at the application shell</h3>
+        <span class="b b-high">High</span><span class="b b-neutral">Teacher · Staff · Guardian</span>
+      </div>
+      <dl>
+        <dt>Problem</dt>
+        <dd><code>DashboardLayout</code> is properly responsive (drawer under <code>lg</code>, sticky topbar), and
+        72 of 77 files containing a <code>&lt;table&gt;</code> wrap it in <code>overflow-x-auto</code> — both good.
+        But <strong>113 of 146 feature components (77%) contain no responsive utility at all</strong>, and there are
+        147 fixed <code>grid-cols-2</code>…<code>grid-cols-9</code> declarations that never collapse. Across the
+        entire 32,000-line feature codebase the <code>md:</code> prefix appears just <strong>7 times</strong>.</dd>
+        <dt>Why it matters</dt>
+        <dd>Tables scroll, so lists survive. Forms do not: a four-column student admission form stays four columns
+        at 390px, squeezing each field to roughly 80px. Given a Bangladeshi deployment where teachers and guardians
+        are overwhelmingly phone-first — and given that a React Native client is being built against this same API —
+        every screen a non-desk user touches is the wrong one to leave desktop-only.</dd>
+        <dt>Fix</dt>
+        <dd>Do not sweep all 113 files. Introduce a shared <code>&lt;FormGrid&gt;</code> that defaults to
+        <code>grid-cols-1 sm:grid-cols-2 lg:grid-cols-N</code>, then migrate the form pages by traffic:
+        student admission, fee collection, attendance, marks entry, then the portal. Add a Playwright mobile
+        viewport project — <code>playwright.config.ts</code> already exists — so regressions are caught.</dd>
+        <dt>Effort</dt><dd>1 sprint for the top ten screens.</dd>
+      </dl>
+      <div class="ref">resources/js/features/**/*.tsx · resources/js/layouts/DashboardLayout.tsx:250</div>
+    </div>
+
+    <div class="finding med">
+      <div class="top">
+        <h3>U4 · No skeleton or progressive loading states anywhere</h3>
+        <span class="b b-med">Medium</span><span class="b b-neutral">All roles</span>
+      </div>
+      <dl>
+        <dt>Problem</dt>
+        <dd>112 files read <code>isLoading</code>/<code>isPending</code>, so loading is tracked — but there are
+        <strong>zero</strong> occurrences of <code>animate-pulse</code> or any skeleton component in the feature
+        tree. Loading is rendered as a spinner or an empty region, and pages that fire several parallel queries
+        (StudentsPage fetches academic years, classes, sections and students) reflow repeatedly as each resolves.</dd>
+        <dt>Why it matters</dt>
+        <dd>With a 533&nbsp;KB gzipped bundle (P1) on a mid-range Android over 3G, the interval between “page
+        appears” and “page is usable” is long enough that layout shift is disorienting, and slow responses read as
+        failures.</dd>
+        <dt>Fix</dt>
+        <dd>Add <code>&lt;Skeleton&gt;</code>, <code>&lt;TableSkeleton rows&gt;</code> and <code>&lt;EmptyState&gt;</code>
+        to <code>components/ui.tsx</code> and adopt them in the list panels. Small, mechanical, and it pairs
+        naturally with the shared-primitives work in A4.</dd>
+      </dl>
+      <div class="ref">resources/js/components/ui.tsx · resources/js/features/students/StudentsPage.tsx</div>
+    </div>
+
+    <div class="finding med">
+      <div class="top">
+        <h3>U5 · Accessibility is partial — form labels are inconsistently associated</h3>
+        <span class="b b-med">Medium</span><span class="b b-neutral">All roles</span>
+      </div>
+      <dl>
+        <dt>Problem</dt>
+        <dd>The feature tree has 277 <code>&lt;label&gt;</code> elements but only 10 <code>htmlFor</code>
+        attributes. Some labels legitimately wrap their input (valid), and the local <code>Field</code> helpers in
+        <code>StudentFormPage</code> and <code>LoginPage</code> do pass <code>htmlFor</code> correctly — but the
+        pattern is not uniform, and sibling elements in the same files (e.g. <code>&lt;textarea&gt;</code> blocks)
+        drop it. Only 2 explicit <code>role=</code> attributes exist across the whole SPA; icon-only buttons in
+        <code>ui.tsx</code> do carry <code>aria-label</code>, which is good.</dd>
+        <dt>Why it matters</dt>
+        <dd>An unassociated label is not clickable and is not announced with its field by a screen reader. Colour
+        contrast and focus rings are handled well by the token system, so this is the main remaining gap — and
+        public-sector education software is exactly the category where accessibility procurement requirements bite.</dd>
+        <dt>Fix</dt>
+        <dd>Solved for free by A4: one shared <code>&lt;Field&gt;</code> that generates an <code>id</code> via
+        <code>useId()</code> and wires <code>htmlFor</code>, <code>aria-describedby</code> and
+        <code>aria-invalid</code> once. Add <code>eslint-plugin-jsx-a11y</code> to catch regressions.</dd>
+      </dl>
+      <div class="ref">resources/js/features/students/StudentFormPage.tsx:595 · resources/js/components/ui.tsx</div>
+    </div>
+
+    <div class="finding low">
+      <div class="top">
+        <h3>U6 · Good patterns already established — keep them</h3>
+        <span class="b b-ok">Strength</span>
+      </div>
+      <dl>
+        <dt>Observation</dt>
+        <dd>Create/edit lives on routed pages (<code>/students/new</code>, <code>/students/:id/edit</code>) rather
+        than in modals, and hub pages preserve the active tab in a <code>?tab=</code> param so a form can return the
+        user where they came from. There are <strong>zero</strong> native <code>window.confirm()</code> calls —
+        confirmations use the shared <code>Modal</code>. Toasts are used in 48 files. Filters reset pagination to
+        page 1 on change. List endpoints cap <code>per_page</code> at 200 and whitelist sort columns. These are the
+        details that usually get skipped, and they were not.</dd>
+      </dl>
+      <div class="ref">resources/js/features/students/StudentsPage.tsx:79-86 · app/Http/Controllers/Api/Students/StudentController.php:78-86</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FEATURES ============ -->
+<section id="features">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2><span class="n">06</span> Feature &amp; Functionality Findings</h2>
+      <p>What exists, how well it works, and what is worth reconsidering. Assessed from routes, controllers and UI code.</p>
+    </div>
+
+    <div class="tablewrap" style="margin-bottom:22px">
+      <table>
+        <caption>Existing modules — assessed</caption>
+        <thead><tr><th>Module</th><th>State</th><th>Assessment</th></tr></thead>
+        <tbody>
+          <tr><td class="nowrap"><strong>Examinations</strong></td><td><span class="b b-ok">Strong</span></td>
+            <td>The most complete module and the competitive differentiator: mark configuration, a one-step exam wizard across many classes, weighted contribution between exams, Bangladesh-board 4th-subject GPA bonus <code>max(0, gp−2)</code>, merit/fail lists, admit cards, seat plans. Correct domain modelling. Weakness is performance, not logic (P2).</td></tr>
+          <tr><td class="nowrap"><strong>Online payment</strong></td><td><span class="b b-ok">Strong</span></td>
+            <td>bKash, Nagad and SSLCommerz behind one settlement path with per-provider verification and a reconciliation screen. Design is sound; see C3 for the one sharp edge.</td></tr>
+          <tr><td class="nowrap"><strong>Fees</strong></td><td><span class="b b-ok">Strong</span></td>
+            <td>Heads/sub-heads, per-class-config structure, due dates with flat fines charged once, per-student waivers, receipts posting to the ledger via a <code>FeeCollected</code> event. Clean separation from Accounting.</td></tr>
+          <tr><td class="nowrap"><strong>Admissions</strong></td><td><span class="b b-ok">Good</span></td>
+            <td>Drives, seat quotas, entrance papers, a ranking <code>SelectionEngine</code>, and applicant→student conversion. A genuinely complete pipeline.</td></tr>
+          <tr><td class="nowrap"><strong>Accounting / Payroll</strong></td><td><span class="b b-ok">Good</span></td>
+            <td>Double-entry vouchers, trial balance, income statement, and a lighter cashbook surface that still writes ordinary vouchers. Payroll posts to the GL on approval. Correct layering.</td></tr>
+          <tr><td class="nowrap"><strong>Students &amp; enrolment</strong></td><td><span class="b b-ok">Good</span></td>
+            <td>Well-built list endpoint (eager loading, whitelisted sort, capped pagination, opt-in includes, field trimming). Year rollover previews who moves, graduates and is blocked before writing — exactly right for a destructive operation.</td></tr>
+          <tr><td class="nowrap"><strong>Attendance</strong></td><td><span class="b b-med">Mixed</span></td>
+            <td>Rich surface — manual entry, biometric devices, device maps, time configs, holidays, queued absentee SMS. But the manual <code>take</code> path is unbatched and non-transactional (P3), and there is no teacher-scoped view (C4).</td></tr>
+          <tr><td class="nowrap"><strong>Guardian/student portal</strong></td><td><span class="b b-med">Mixed</span></td>
+            <td>Isolation is excellent; scope is thin. Read-only apart from paying fees: results, attendance, notices, routine, calendar, dues. No two-way contact with teachers, no assignment visibility, no leave request.</td></tr>
+          <tr><td class="nowrap"><strong>CMS</strong></td><td><span class="b b-med">Reconsider</span></td>
+            <td>Full starter-CMS: pages, posts, taxonomies, terms, media folders, menus, blocks, SEO, redirects, galleries, site settings with colour schemes, import/export. <strong>Roughly 25% of all CMS-admin routes</strong> and the two largest frontend files in the repo (<code>BlockForms.tsx</code> 1,214 lines; <code>SiteSettingsFormPage.tsx</code> 1,113 lines). Ambitious relative to its likely use by school office staff — see F4.</td></tr>
+          <tr><td class="nowrap"><strong>AI assistant</strong></td><td><span class="b b-med">Reconsider</span></td>
+            <td>Well-guarded (whitelisted read-only tools, branch-scoped, rate-limited, streams over SSE). But it is a per-request paid dependency layered on a product whose core dashboard shows fake numbers. Correct build, questionable sequencing.</td></tr>
+          <tr><td class="nowrap"><strong>Teacher self-service</strong></td><td><span class="b b-crit">Absent</span></td>
+            <td>Teachers exist as HR records with subject and routine assignments, but cannot act as themselves. See C4.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="finding high">
+      <div class="top">
+        <h3>F1 · Permissions are module-level only — there is no read/write distinction</h3>
+        <span class="b b-high">High</span><span class="b b-neutral">Accountant · Teacher · Staff</span>
+      </div>
+      <dl>
+        <dt>Problem</dt>
+        <dd>All 18 permissions are of the form <code>&lt;module&gt;.manage</code> (plus <code>reports.view</code>,
+        <code>audit.view</code>, <code>ai.use</code>). <code>fees.manage</code> is a single grant covering
+        collecting a payment at the counter, rewriting the fee structure for every class, deleting waivers, and
+        configuring the payment gateway credentials.</dd>
+        <dt>Why it matters</dt>
+        <dd>A school cannot express its real org chart. The clerk who takes cash and the bursar who sets fee policy
+        need the same permission, so either the clerk is over-privileged or the bursar does the clerking. The same
+        applies to <code>examinations.manage</code> (entering marks vs. publishing results) and
+        <code>students.manage</code> (editing a record vs. deleting one, vs. issuing portal logins).</dd>
+        <dt>Fix</dt>
+        <dd>Split each module into <code>.view</code> / <code>.manage</code> / <code>.configure</code>, keeping
+        <code>.manage</code> as an alias for the existing grant so no current role breaks. Introduce Laravel
+        Policies (there is currently no <code>app/Policies</code> directory at all) for the record-level questions
+        the route middleware cannot express — “may this teacher enter marks for this subject”. This is the natural
+        sequel to C4.</dd>
+      </dl>
+      <div class="ref">routes/api.php (18 distinct permission gates) · no app/Policies directory</div>
+    </div>
+
+    <div class="finding med">
+      <div class="top">
+        <h3>F2 · The portal is read-only, which caps its value</h3>
+        <span class="b b-med">Medium</span><span class="b b-neutral">Student · Guardian</span>
+      </div>
+      <dl>
+        <dt>Problem</dt>
+        <dd>Guardians can view results, attendance, notices, routine, calendar and dues, and can pay. They cannot
+        message a class teacher, apply for leave, acknowledge a notice, download their own marksheet PDF, or
+        update their contact details.</dd>
+        <dt>Why it matters</dt>
+        <dd>Portal adoption is what makes an SMS budget shrink and an office phone stop ringing. A read-only portal
+        gets checked around results day and forgotten; a portal that handles leave requests and absence
+        acknowledgements gets checked weekly. The isolation groundwork is already the hard part and it is done.</dd>
+        <dt>Fix</dt>
+        <dd>In order of value: leave requests (writes to a new table, visible to the class teacher), notice
+        acknowledgement (a receipt table — directly reduces follow-up SMS), self-service marksheet PDF (the
+        <code>ReportRegistry</code> already generates it), then guardian↔teacher messaging.</dd>
+      </dl>
+      <div class="ref">routes/api.php (portal group) · app/Http/Controllers/Api/Portal/</div>
+    </div>
+
+    <div class="finding med">
+      <div class="top">
+        <h3>F3 · Bulk operations are capped low and not queued</h3>
+        <span class="b b-med">Medium</span><span class="b b-neutral">School Admin · Registrar</span>
+      </div>
+      <dl>
+        <dt>Problem</dt>
+        <dd><code>bulkRegister</code> validates <code>'students' =&gt; 'required|array|max:100'</code> and runs
+        synchronously. Teacher and staff imports are also synchronous (rate-limited by
+        <code>throttle:bulk-import</code>, which correctly prevents abuse but does not help the legitimate case).
+        Attendance <code>take</code> has no array cap at all.</dd>
+        <dt>Why it matters</dt>
+        <dd>A school onboarding to this system is importing 1,200 students, not 100 — so the first real task a new
+        customer performs requires twelve sequential uploads, each of which can time out. That is the worst possible
+        first impression, and it happens exactly once per customer, at the moment they are deciding whether the
+        migration was a good idea.</dd>
+        <dt>Fix</dt>
+        <dd>Route bulk imports through the queue with a progress artifact — the pattern already exists in
+        <code>GenerateReportArtifact</code> (dispatch, poll <code>artifacts/{id}</code>, download). Raise the cap to
+        a few thousand rows behind that. Give attendance <code>take</code> a sane <code>max</code>.</dd>
+      </dl>
+      <div class="ref">app/Http/Controllers/Api/Students/StudentController.php:290 · app/Jobs/GenerateReportArtifact.php</div>
+    </div>
+
+    <div class="finding low">
+      <div class="top">
+        <h3>F4 · The CMS may be over-built for its audience</h3>
+        <span class="b b-low">Low</span><span class="b b-neutral">School Admin</span>
+      </div>
+      <dl>
+        <dt>Problem</dt>
+        <dd>The CMS carries taxonomies with terms, a block editor with per-block forms, media folders, menu trees
+        with drag-and-drop, redirects, SEO fields, colour schemes, and settings import/export — around 60 admin
+        routes and the two largest files in the frontend.</dd>
+        <dt>Why it matters</dt>
+        <dd>This is not a defect; the code quality is fine. It is a cost-of-carry observation. Every hour spent
+        maintaining taxonomy CRUD is an hour not spent on the teacher workflow that does not exist. The likely user
+        is a school office administrator who wants to post a notice and change the principal's photo.</dd>
+        <dt>Fix</dt>
+        <dd>No code change recommended. Instrument it — if taxonomies and redirects go unused after a term of real
+        operation, freeze that surface rather than extending it, and reallocate the attention to C4 and F2.</dd>
+      </dl>
+      <div class="ref">routes/api.php (cms group) · resources/js/features/cms/BlockForms.tsx (1,214 lines)</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ARCHITECTURE ============ -->
+<section id="architecture">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2><span class="n">07</span> Architecture Findings</h2>
+      <p>Feature-first modular monolith: controllers under <code>Api/&lt;Module&gt;/</code>, models under
+      <code>Models/&lt;Module&gt;/</code>, domain logic in <code>Support/</code> and <code>Services/</code>. The
+      organising principle is sound and consistently applied. These are the seams where it frays.</p>
+    </div>
+
+    <div class="finding high">
+      <div class="top">
+        <h3>A1 · The branch global scope fails open when no branch is resolved</h3>
+        <span class="b b-high">High</span><span class="b b-neutral">Architectural risk</span>
+      </div>
+      <dl>
+        <dt>Problem</dt>
+        <dd><code>BelongsToBranch</code> applies its <code>where branch_id = ?</code> only
+        <code>if ($branchId !== null)</code>. With no active branch, <strong>no filter is applied at all</strong> —
+        <em>verified by probe: two rows belonging to two different branches were both returned.</em> Separately,
+        <code>EnsureBranchContext</code> wraps its entire body in a <code>try/catch</code> that swallows every
+        exception and logs only when <code>app.debug</code> is on, then calls <code>$next($request)</code> regardless.</dd>
+        <dt>Why it matters</dt>
+        <dd>Today the HTTP surface is safe, and I confirmed that: a branchless user hitting <code>/users</code> and
+        <code>/dashboard</code> got <code>409 No active branch selected</code> from <code>idOrFail()</code>
+        (used in 150 places), and <code>/cms/media</code> got <code>403</code> because Spatie permission checks fail
+        without a team id. <strong>But that safety is defence-in-depth, not the scope itself.</strong> The isolation
+        guarantee currently depends on every future controller remembering to call <code>idOrFail()</code>. The next
+        read-only endpoint written without it — a lookup, an autocomplete, a mobile bootstrap addition — silently
+        serves every branch's data. For a multi-tenant product this is the wrong default to leave in place.</dd>
+        <dt>Fix</dt>
+        <dd>Invert it: when <code>BranchContext</code> is unset, the scope should apply
+        <code>whereRaw('1 = 0')</code> — or better, throw. Make the branchless case a loud failure rather than an
+        unrestricted query. Then remove the blanket <code>try/catch</code> in the middleware so a resolution error
+        surfaces instead of degrading. Add the negative test (<code>no branch ⇒ zero rows</code>) to
+        <code>BranchScopingTest</code>, which currently asserts only the positive cases.</dd>
+      </dl>
+      <div class="ref">app/Models/Concerns/BelongsToBranch.php:26 · app/Http/Middleware/EnsureBranchContext.php:88 · tests/Feature/BranchScopingTest.php</div>
+    </div>
+
+    <div class="finding high">
+      <div class="top">
+        <h3>A2 · Validation is split between two conventions — 18 Form Requests vs. 77 controllers validating inline</h3>
+        <span class="b b-high">High</span><span class="b b-neutral">Maintainability</span>
+      </div>
+      <dl>
+        <dt>Problem</dt>
+        <dd>There are 18 Form Request classes, and they cover only Auth, Users and CMS. The other <strong>77
+        controllers call <code>$request->validate()</code> inline</strong>, often several times per class, mixing
+        branch-scoped <code>Rule::exists()</code> constraints directly into action bodies. This is the largest
+        single reason <code>ResultController</code> is 461 lines and <code>StudentController</code> is 409.</dd>
+        <dt>Why it matters</dt>
+        <dd>Rules cannot be reused between store and update, cannot be unit-tested apart from an HTTP round-trip,
+        and cannot be introspected — which matters here specifically, because <code>php artisan api:contract</code>
+        generates <code>docs/openapi.json</code> and the Postman collection from the routes. Inline rules are
+        invisible to that generator, so the published contract for a React Native client cannot describe request
+        bodies accurately. It also produces drift: <code>bulkRegister</code> interpolates a branch id into a
+        <code>unique:</code> string while neighbouring methods use <code>Rule::exists()->where()</code>.</dd>
+        <dt>Fix</dt>
+        <dd>Do not convert all 77 at once. Adopt the rule that new endpoints use Form Requests, then convert by
+        value: the money paths (Fees, Payments, Payroll), then Examinations, then the rest. Extract the repeated
+        “exists within the active branch” idiom into a custom <code>ExistsInBranch</code> rule — it appears dozens
+        of times.</dd>
+      </dl>
+      <div class="ref">app/Http/Requests/ (18 classes) · 77 controllers using $request-&gt;validate()</div>
+    </div>
+
+    <div class="finding med">
+      <div class="top">
+        <h3>A3 · No policies, and business logic still sits in the largest controllers</h3>
+        <span class="b b-med">Medium</span><span class="b b-neutral">Maintainability</span>
+      </div>
+      <dl>
+        <dt>Problem</dt>
+        <dd>There is no <code>app/Policies</code> directory; authorisation is entirely route middleware. Extraction
+        into <code>Support/</code> has been done well where it was done — <code>FeeCollector</code>,
+        <code>SelectionEngine</code>, <code>PromotionPlanner</code>, <code>ExamWizard</code>,
+        <code>PayrollGenerator</code> are all proper domain services — but the result-processing pipeline was not
+        extracted: <code>ResultController</code> holds <code>generalProcess</code>, two distinct final-process
+        weighting strategies, <code>ownPaperTotals</code> and <code>meritProcess</code> in 461 lines.</dd>
+        <dt>Why it matters</dt>
+        <dd>Result processing is the highest-consequence logic in the product — it decides GPAs and class positions
+        — and it is the least isolated. It cannot be tested without an HTTP request, and the two weighting
+        strategies cannot be exercised independently.</dd>
+        <dt>Fix</dt>
+        <dd>Extract <code>Support/Examinations/ResultProcessor</code> with <code>general()</code>,
+        <code>final()</code>, <code>merit()</code>, and make the equal-weight and weighted paths two strategy
+        classes behind one interface. The controller becomes validate → delegate → respond. This is also the
+        precondition for making the pipeline queue-backed (P2). Introduce policies alongside F1.</dd>
+      </dl>
+      <div class="ref">app/Http/Controllers/Api/Examinations/ResultController.php (461 lines)</div>
+    </div>
+
+    <div class="finding high">
+      <div class="top">
+        <h3>A4 · The shared component library is 93 lines against 32,000 lines of feature code</h3>
+        <span class="b b-high">High</span><span class="b b-neutral">Maintainability · UX consistency</span>
+      </div>
+      <dl>
+        <dt>Problem</dt>
+        <dd><code>components/ui.tsx</code> exports five primitives: <code>Card</code>, <code>CardHeader</code>,
+        <code>Badge</code>, <code>Button</code>, <code>IconButton</code>. There is <strong>no shared
+        <code>Input</code>, <code>Select</code>, <code>Textarea</code>, <code>Field</code>, <code>Table</code>,
+        <code>Pagination</code>, <code>EmptyState</code> or <code>Skeleton</code></strong>. Consequently the feature
+        tree contains 245 raw <code>&lt;input&gt;</code>, 177 raw <code>&lt;select&gt;</code> and 84 raw
+        <code>&lt;table&gt;</code> elements, and <strong>six independent local re-implementations of
+        <code>Field</code>/<code>SelectField</code></strong> with incompatible prop signatures — some accept
+        <code>error</code>, some do not; some pass <code>htmlFor</code>, some do not. Styling is copy-pasted as
+        literal class strings (e.g. <code>const selectClass = '...'</code> declared per file).</dd>
+        <dt>Why it matters</dt>
+        <dd>This is the root cause of three other findings in this report: inconsistent label association (U5),
+        absent loading states (U4), and non-responsive form grids (U3). Each can only be fixed 146 times, or once.
+        It also means a design change — focus ring, error colour, input height — is a repository-wide
+        find-and-replace rather than a one-line edit.</dd>
+        <dt>Fix</dt>
+        <dd>Build the missing primitives in <code>components/ui.tsx</code> with accessibility, responsive defaults
+        and loading states baked in, then migrate feature-by-feature starting with the highest-traffic forms.
+        Separately, note that <code>docs/07</code> and <code>CLAUDE.md</code> both specify React Hook Form + Zod for
+        forms — <strong>neither package is installed</strong>, and all 122 form files use <code>useState</code>.
+        Either adopt them during this refactor or correct the documentation; the current mismatch will mislead every
+        new contributor.</dd>
+      </dl>
+      <div class="ref">resources/js/components/ui.tsx (93 lines) · 6 local Field implementations · package.json (no react-hook-form, no zod)</div>
+    </div>
+
+    <div class="finding low">
+      <div class="top">
+        <h3>A5 · Database design is sound</h3>
+        <span class="b b-ok">Strength</span>
+      </div>
+      <dl>
+        <dt>Observation</dt>
+        <dd>47 migrations grouped by domain rather than one-table-per-file, 350 <code>foreignId</code> declarations
+        with 349 <code>constrained()</code> — so referential integrity is enforced at the database, not just in
+        Eloquent — 106 explicit indexes, 91 unique constraints (including branch-scoped compound uniques like
+        <code>(branch_id, receipt_no)</code> and <code>(branch_id, code)</code>), and <code>SoftDeletes</code> on 48
+        models including <code>Student</code>. Row-level single-database tenancy is the right choice at this scale.</dd>
+        <dt>Watch</dt>
+        <dd>Only 32 explicit <code>onDelete</code> clauses against 349 constraints. The defaults are mostly correct,
+        but the cascade behaviour of deleting a <em>branch</em> — which cascades into fee collections and much else —
+        deserves an explicit audit before any customer is offboarded.</dd>
+      </dl>
+      <div class="ref">database/migrations/ (47 files)</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SECURITY ============ -->
+<section id="security">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2><span class="n">08</span> Security Findings</h2>
+      <p>The security posture is above average for an application of this size. Authentication, tenancy and payment
+      verification were clearly thought about. The gaps are in lifecycle — what happens <em>after</em> access is granted.</p>
+    </div>
+
+    <div class="tablewrap" style="margin-bottom:22px">
+      <table>
+        <caption>Controls in place — verified</caption>
+        <thead><tr><th>Control</th><th>Status</th><th>Detail</th></tr></thead>
+        <tbody>
+          <tr><td class="nowrap">Login brute-force</td><td><span class="b b-ok">Good</span></td><td>Rate limited per identifier+IP with exponential backoff (30s→15min cap), and failures are reported identically for staff, family and unknown accounts — so the endpoint cannot be used to enumerate which population an identifier belongs to.</td></tr>
+          <tr><td class="nowrap">Session fixation</td><td><span class="b b-ok">Good</span></td><td><code>session()->regenerate()</code> on login; logout clears both <code>web</code> and <code>portal</code> guards so a stray remember-me cookie cannot re-authenticate.</td></tr>
+          <tr><td class="nowrap">Security headers</td><td><span class="b b-ok">Good</span></td><td>CSP with a Vite nonce, <code>X-Frame-Options: DENY</code>, <code>nosniff</code>, <code>Referrer-Policy</code>, HSTS in production over TLS. CSP is skipped in <code>local</code> only, with a documented reason.</td></tr>
+          <tr><td class="nowrap">Payment callback trust</td><td><span class="b b-ok">Good</span></td><td>Nothing is trusted from the callback body: branch and amount come from the stored intent, located by our own reference. Verification is per-provider inside the adapter; a failed verification leaves the intent untouched.</td></tr>
+          <tr><td class="nowrap">Audit trail</td><td><span class="b b-ok">Good</span></td><td><code>Auditable</code> trait with <code>$auditExcept</code> excluding <code>password</code>/<code>remember_token</code>, behind an <code>audit.view</code> permission.</td></tr>
+          <tr><td class="nowrap">Rate limiting breadth</td><td><span class="b b-ok">Good</span></td><td>Distinct throttles for bulk import, SMS, reports, AI, payment callbacks and public result lookup.</td></tr>
+          <tr><td class="nowrap">Cross-tenant reads</td><td><span class="b b-med">Fail-open</span></td><td>Contained by <code>idOrFail()</code> today, but the scope's own default is unrestricted — see A1.</td></tr>
+          <tr><td class="nowrap">Session lifecycle</td><td><span class="b b-crit">Gap</span></td><td>Deactivation does not revoke live sessions or tokens — see C2.</td></tr>
+          <tr><td class="nowrap">Authorization granularity</td><td><span class="b b-high">Coarse</span></td><td>Module-level only; no record ownership — see F1, C4.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="finding med">
+      <div class="top">
+        <h3>S1 · A deactivated branch still becomes a user's default branch</h3>
+        <span class="b b-med">Medium</span><span class="b b-neutral">Super Admin</span>
+      </div>
+      <dl>
+        <dt>Problem</dt>
+        <dd><code>User::canAccessBranch()</code> correctly requires <code>branches.status = true</code>, but
+        <code>User::defaultBranch()</code> does not filter on status at all. <strong>Verified by probe:</strong> for
+        a user whose only branch was disabled, <code>canAccessBranch()</code> returned <code>false</code> while
+        <code>defaultBranch()</code> returned that same branch — which <code>EnsureBranchContext</code> then
+        installs as the active context. Note that <code>AuthPayload</code> <em>does</em> filter by status, so the
+        SPA will not list the branch even though the API is operating inside it.</dd>
+        <dt>Why it matters</dt>
+        <dd>Disabling a branch is how an administrator suspends a campus — end of a lease, a franchise dispute, a
+        data freeze. Users pinned to it keep working inside it via the session/default path, and the UI shows no
+        branch selected, so the state is invisible to both the user and the administrator who thought they had
+        closed it.</dd>
+        <dt>Fix</dt>
+        <dd>Add <code>->where('branches.status', true)</code> to <code>defaultBranch()</code> — the two methods
+        should agree by construction. Better still, express both in terms of one <code>accessibleBranches()</code>
+        query scope so they cannot diverge again.</dd>
+      </dl>
+      <div class="ref">app/Models/User.php:51-62 · app/Http/Middleware/EnsureBranchContext.php</div>
+    </div>
+
+    <div class="finding med">
+      <div class="top">
+        <h3>S2 · Temporary passwords are returned in the API response and the user-facing message</h3>
+        <span class="b b-med">Medium</span><span class="b b-neutral">Super Admin · School Admin</span>
+      </div>
+      <dl>
+        <dt>Problem</dt>
+        <dd><code>UserController::store()</code> generates a password with <code>Str::password(12)</code> and
+        returns it both in <code>data.temporary_password</code> and interpolated into the success
+        <code>message</code>: <em>“User created. Temporary password: … — It will not be shown again.”</em></dd>
+        <dt>Why it matters</dt>
+        <dd>The credential lands in browser devtools, in any HTTP response logging or APM breadcrumb, and in
+        Sentry — which is wired up (<code>@sentry/react</code>, <code>sentry/laravel</code>). Putting it in the
+        <code>message</code> field is the riskier half, because messages are the field most likely to be logged or
+        surfaced in a toast that gets screenshotted. <code>must_reset_password</code> is correctly set, which
+        bounds the exposure window.</dd>
+        <dt>Fix</dt>
+        <dd>Prefer an invitation link over a password: <code>Password::sendResetLink()</code> is already used by
+        <code>forceReset()</code>, so the mechanism exists. If a displayed password is genuinely required for
+        offline handover, keep it in <code>data</code> only, never in <code>message</code>, and add the field to
+        Sentry's scrubbing list.</dd>
+      </dl>
+      <div class="ref">app/Http/Controllers/Api/Users/UserController.php:38-63</div>
+    </div>
+
+    <div class="finding low">
+      <div class="top">
+        <h3>S3 · Public result lookup is a proportionate but real exposure</h3>
+        <span class="b b-low">Low</span><span class="b b-neutral">Public</span>
+      </div>
+      <dl>
+        <dt>Observation</dt>
+        <dd><code>/site/results/search</code> and <code>/site/results/marksheet/pdf</code> are unauthenticated,
+        rate-limited to 60/min, and pinned to one configured branch. This mirrors how Bangladeshi board results
+        genuinely work, so it is the right product decision. Worth confirming that the search requires enough
+        identifying input (roll <em>and</em> registration or DOB) that the corpus cannot be walked at 60 requests a
+        minute, and that the PDF endpoint cannot be driven independently of a successful search.</dd>
+      </dl>
+      <div class="ref">routes/api.php (site/results group) · app/Http/Controllers/Api/Cms/Public/PublicResultController.php</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PERFORMANCE ============ -->
+<section id="performance">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2><span class="n">09</span> Performance Findings</h2>
+      <p>Measured where possible: the frontend bundle was built, the test suite timed, and query patterns read directly.</p>
+    </div>
+
+    <div class="finding high">
+      <div class="top">
+        <h3>P1 · The SPA ships as a single 2.12&nbsp;MB bundle with no code splitting</h3>
+        <span class="b b-high">High</span><span class="b b-neutral">All roles</span>
+      </div>
+      <dl>
+        <dt>Problem</dt>
+        <dd><strong>Measured:</strong> <code>npm run build</code> emits <code>main-*.js</code> at
+        <strong>2,120.57&nbsp;KB (532.86&nbsp;KB gzipped)</strong> plus 103&nbsp;KB of CSS, and Vite itself warns
+        about it. <code>router.tsx</code> statically imports all 54 page components at the top of the file; there
+        is not a single <code>React.lazy</code> in the codebase. Every user downloads TipTap (the rich-text
+        editor), Recharts, dnd-kit and the entire CMS block editor before the login screen paints — including
+        guardians, whose portal uses none of them.</dd>
+        <dt>Why it matters</dt>
+        <dd>On a mid-range Android over a typical Bangladeshi mobile connection this is several seconds of blank
+        screen on first load, and it is paid by exactly the users least able to afford it. It also compounds U4:
+        with no skeletons, that interval is undifferentiated blankness.</dd>
+        <dt>Fix</dt>
+        <dd>Convert the route table to <code>React.lazy</code> + <code>Suspense</code> — mechanical, since
+        <code>router.tsx</code> is 138 lines and every page is already a default export. Split the portal from the
+        admin app first (biggest win for the least effort), then lazily load TipTap and Recharts at point of use.
+        Expect the initial bundle to drop well below 200&nbsp;KB gzipped. Add a
+        <code>build.rollupOptions.output.manualChunks</code> vendor split and a size budget in CI.</dd>
+        <dt>Effort</dt><dd>1–2 days.</dd>
+      </dl>
+      <div class="ref">resources/js/app/router.tsx:1-54 · vite.config.js · measured build output</div>
+    </div>
+
+    <div class="finding high">
+      <div class="top">
+        <h3>P2 · Result processing is N+1 and runs synchronously inside one transaction</h3>
+        <span class="b b-high">High</span><span class="b b-neutral">Exam Controller</span>
+      </div>
+      <dl>
+        <dt>Problem</dt>
+        <dd><code>ResultController::generalProcess()</code> loops students × subjects and issues a fresh
+        <code>Mark::where(...)->get()</code> inside the inner loop, then an <code>updateOrCreate</code> per
+        subject-result. For a class of 200 students across 12 subjects that is roughly <strong>2,400 SELECTs plus
+        2,400 upserts</strong>, all inside a single <code>DB::transaction</code>, all within one HTTP request.
+        <code>meritProcess</code> has the same shape. Notably, the sibling method <code>ownPaperTotals()</code>
+        already demonstrates the correct approach — one bulk fetch, grouped in memory — so the fix is a pattern
+        already present in the same file.</dd>
+        <dt>Why it matters</dt>
+        <dd>Result processing runs on the busiest day of the term, for every class in sequence, and holds a long
+        write transaction while doing so — blocking other writers and risking a request timeout that leaves the
+        operator unsure whether it completed. <code>CLAUDE.md</code> itself flags this module as one that should be
+        queue-backed, and <code>GenerateReportArtifact</code> shows the shape.</dd>
+        <dt>Fix</dt>
+        <dd>Fetch all marks for the class/exam in one query keyed by <code>student_id:subject_id</code> (copy
+        <code>ownPaperTotals</code>), replace per-row <code>updateOrCreate</code> with a chunked
+        <code>upsert()</code>, and move the whole pipeline behind a job with a progress artifact. Combine with the
+        <code>ResultProcessor</code> extraction in A3 — same edit.</dd>
+      </dl>
+      <div class="ref">app/Http/Controllers/Api/Examinations/ResultController.php:64-90, 285-320 · cf. ownPaperTotals():251</div>
+    </div>
+
+    <div class="finding high">
+      <div class="top">
+        <h3>P3 · Taking attendance is N+1 <em>and</em> non-transactional</h3>
+        <span class="b b-high">High</span><span class="b b-neutral">Teacher · Staff</span>
+      </div>
+      <dl>
+        <dt>Problem</dt>
+        <dd><code>StudentAttendanceController::take()</code> loops the submitted entries and per student runs an
+        enrolment lookup, an existing-attendance lookup and an <code>updateOrCreate</code> — about 180 queries for a
+        class of 60. There is <strong>no <code>DB::transaction</code> around the loop</strong> and no
+        <code>max</code> on the <code>entries</code> array.</dd>
+        <dt>Why it matters</dt>
+        <dd>Attendance is the single most frequent write in the system — every class, every day. Without a
+        transaction, a failure at student 40 of 60 leaves the register half-saved, with no indication of where it
+        stopped; the teacher re-submits and the absentee-SMS dispatch logic (which fires on a transition to
+        <code>absent</code>) sees inconsistent prior state.</dd>
+        <dt>Fix</dt>
+        <dd>Pre-load enrolments and existing rows for the class/date in two queries, wrap the write in a
+        transaction, and use a bulk <code>upsert()</code>. Dispatch absentee notices after commit. Add
+        <code>'entries' => ['array','max:300']</code>.</dd>
+      </dl>
+      <div class="ref">app/Http/Controllers/Api/Attendance/StudentAttendanceController.php:59-100</div>
+    </div>
+
+    <div class="finding med">
+      <div class="top">
+        <h3>P4 · Dashboard aggregates in PHP rather than SQL</h3>
+        <span class="b b-med">Medium</span><span class="b b-neutral">All staff roles</span>
+      </div>
+      <dl>
+        <dt>Problem</dt>
+        <dd><code>DashboardController::index()</code> runs
+        <code>StudentAttendance::where('date',$today)->get()->countBy('status')</code> — hydrating every attendance
+        row for the day into Eloquent models to produce four integers. The <code>attention()</code> queue similarly
+        <code>pluck</code>s all distinct exam ids from <code>marks</code> and <code>student_exam_results</code> and
+        diffs them in PHP.</dd>
+        <dt>Why it matters</dt>
+        <dd>Bounded by school size and mitigated by a 5-minute cache, so this is not urgent — but it is the first
+        thing to break on the largest branch, and the dashboard is the most-loaded endpoint in the application.</dd>
+        <dt>Fix</dt>
+        <dd><code>selectRaw('status, count(*)')->groupBy('status')</code>, and express the pending-results diff as a
+        <code>whereNotExists</code>. Both are single-line changes. Worth doing at the same time as C1, since that
+        work touches this controller anyway.</dd>
+      </dl>
+      <div class="ref">app/Http/Controllers/Api/DashboardController.php:34-40, 89-95</div>
+    </div>
+
+    <div class="finding low">
+      <div class="top">
+        <h3>P5 · Good performance practices already present</h3>
+        <span class="b b-ok">Strength</span>
+      </div>
+      <dl>
+        <dt>Observation</dt>
+        <dd>An <code>ETagResponses</code> middleware provides conditional GETs on read-heavy endpoints (student
+        list, mobile bootstrap, the whole portal). Dashboard results are cached for 5 minutes. Reports are
+        queue-generated into artifacts with a pruning command. The student list eager-loads correctly, supports
+        opt-in includes and field trimming for mobile, and caps <code>per_page</code>. TanStack Query is configured
+        with a 30s <code>staleTime</code> and <code>refetchOnWindowFocus: false</code>. The instincts are right —
+        they just have not been applied uniformly to the three hot paths above.</dd>
+      </dl>
+      <div class="ref">app/Http/Middleware/ETagResponses.php · resources/js/main.tsx:13-17</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ WORKFLOWS ============ -->
+<section id="workflows">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2><span class="n">10</span> School Workflow Review</h2>
+      <p>Each workflow that exists, rated on whether a real user can complete it efficiently.</p>
+    </div>
+
+    <div class="tablewrap">
+      <table>
+        <caption>Workflow assessment</caption>
+        <thead><tr><th>Workflow</th><th>Rating</th><th>Assessment &amp; friction</th></tr></thead>
+        <tbody>
+          <tr><td class="nowrap">Student admission</td><td><span class="b b-ok">Strong</span></td><td>Drive → quota → application → entrance marks → ranked selection → convert to student. Complete and logical. Friction: the application form is a 416-line page with no responsive grid.</td></tr>
+          <tr><td class="nowrap">Student management</td><td><span class="b b-ok">Strong</span></td><td>Routed create/edit pages, filters on class/section/year/roll/status, print and PDF/Excel export, soft delete. The best-built CRUD surface in the app.</td></tr>
+          <tr><td class="nowrap">Academic sessions</td><td><span class="b b-ok">Strong</span></td><td>Year rollover previews movers, graduates and blocked students before writing — correct treatment of an irreversible operation.</td></tr>
+          <tr><td class="nowrap">Exams &amp; assessment</td><td><span class="b b-ok">Strong</span></td><td>The exam wizard creates an exam with components across many classes in one step, with optional exam fee and attendance-derived component. Genuinely reduces a multi-hour setup task.</td></tr>
+          <tr><td class="nowrap">Grades / results</td><td><span class="b b-ok">Strong</span></td><td>Three-stage pipeline with configurable weighting and correct board GPA rules. Logic is right; see P2 for speed.</td></tr>
+          <tr><td class="nowrap">Fees &amp; payments</td><td><span class="b b-ok">Strong</span></td><td>Assessment → dues → counter or online collection → receipt → ledger. Fines charged once, waivers respected, reconciliation surface for stranded payments. See C3.</td></tr>
+          <tr><td class="nowrap">Payroll</td><td><span class="b b-ok">Good</span></td><td>Generate → adjust → approve → mark paid, posting to the GL on approval. Clean state machine.</td></tr>
+          <tr><td class="nowrap">Teacher/staff management</td><td><span class="b b-ok">Good</span></td><td>Teacher/Staff split over one <code>employees</code> table, subject assignment, import with sample file. Records are good; the people cannot log in as themselves (C4).</td></tr>
+          <tr><td class="nowrap">Classes &amp; sections</td><td><span class="b b-ok">Good</span></td><td>Class × Shift × Section composed into <code>class_configs</code> — correct model for Bangladeshi multi-shift institutions.</td></tr>
+          <tr><td class="nowrap">Timetable</td><td><span class="b b-ok">Good</span></td><td>Periods, per-class-config routines, per-teacher view, conflict detection (tested), printable output.</td></tr>
+          <tr><td class="nowrap">Notices / events</td><td><span class="b b-ok">Good</span></td><td>Authored in the CMS, surfaced on the public site and in the portal, merged into a unified calendar feed with holidays and exam dates.</td></tr>
+          <tr><td class="nowrap">Reports</td><td><span class="b b-ok">Good</span></td><td>13 report definitions behind a registry, PDF and Excel, queue-generated with per-branch print settings.</td></tr>
+          <tr><td class="nowrap">User &amp; role management</td><td><span class="b b-med">Adequate</span></td><td>Branch-scoped roles via Spatie teams. Limited by coarse permissions (F1) and by deactivation not taking effect (C2).</td></tr>
+          <tr><td class="nowrap">Attendance</td><td><span class="b b-med">Adequate</span></td><td>Functionally complete for an office operator. Not usable by the person who should own it — the class teacher (C4) — and unbatched (P3).</td></tr>
+          <tr><td class="nowrap">Guardian management</td><td><span class="b b-med">Adequate</span></td><td>Guardians are recorded per student and can be issued a portal login covering several children. But there is no guardian directory, no bulk contact update, and no way to see all children of one guardian from the staff side.</td></tr>
+          <tr><td class="nowrap">Settings</td><td><span class="b b-med">Adequate</span></td><td>Branch settings, branch CRUD, system settings, print settings. Scattered across three surfaces (Settings, CMS site settings, print settings) with no single index.</td></tr>
+          <tr><td class="nowrap">Assignments / homework</td><td><span class="b b-crit">Absent</span></td><td>No model, table or route. The most conspicuous functional gap — see M1.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MISSING ============ -->
+<section id="missing">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2><span class="n">11</span> Missing Features</h2>
+      <p>Verified absent — no model, migration or route exists for any of these. Ordered by value to this product,
+      not by how common they are in ERP feature lists.</p>
+    </div>
+
+    <div class="grid g2">
+      <div class="card">
+        <h3><span class="b b-crit">Critical</span> M1 · Assignments &amp; homework</h3>
+        <p class="lede">No table, model or endpoint. This is the daily teacher↔student↔guardian loop, and its
+        absence is why the portal has nothing to show between results days and why teachers have no reason to open
+        the application at all. Needs: assignment (class-config, subject, due date, attachment), submission,
+        and a guardian-visible view. <strong>The highest-value single addition in this report.</strong></p>
+      </div>
+      <div class="card">
+        <h3><span class="b b-high">High</span> M2 · Teacher self-service portal</h3>
+        <p class="lede">Blocked by C4. Once <code>employees.user_id</code> exists: my timetable, my classes, my
+        attendance to take today, my marks to enter, my students. This converts a per-seat admin tool into
+        something the whole staff body uses daily.</p>
+      </div>
+      <div class="card">
+        <h3><span class="b b-high">High</span> M3 · Global search</h3>
+        <p class="lede">The search box exists in the header but is inert (U2). One endpoint across students,
+        employees and receipts, surfaced as a ⌘K palette, removes several clicks from the single most common
+        office task.</p>
+      </div>
+      <div class="card">
+        <h3><span class="b b-high">High</span> M4 · Leave management</h3>
+        <p class="lede">Attendance records <code>leave</code> as a status, but nothing requests, approves or tracks
+        a leave balance for either students or staff. Payroll consequently cannot reflect unpaid leave — a real
+        correctness gap in salary calculation, not just a missing screen.</p>
+      </div>
+      <div class="card">
+        <h3><span class="b b-med">Medium</span> M5 · Data export / backup surface</h3>
+        <p class="lede">Individual reports export to PDF/Excel, but there is no whole-branch data export. For a
+        multi-tenant product this is both an operational requirement (offboarding, migration) and increasingly a
+        regulatory one.</p>
+      </div>
+      <div class="card">
+        <h3><span class="b b-med">Medium</span> M6 · In-app notifications</h3>
+        <p class="lede">No notifications table and no Laravel notification usage — SMS is the only channel. The
+        header bell (U2) implies a system that does not exist. In-app notifications are free to send, unlike the
+        SMS budget they would partly replace.</p>
+      </div>
+      <div class="card">
+        <h3><span class="b b-low">Low</span> M7 · Library, transport, hostel, inventory</h3>
+        <p class="lede">Confirmed absent. Standard in competing Bangladeshi school ERPs and likely to appear in
+        tender checklists, but each is a self-contained module that can wait behind M1–M4. Do not start these
+        before the teacher workflow exists.</p>
+      </div>
+      <div class="card">
+        <h3><span class="b b-low">Low</span> M8 · Certificate verification</h3>
+        <p class="lede">Certificates, testimonials and transfer certificates are issued, but carry no public
+        verification code. A QR code resolving to a public verification page is a small addition with
+        disproportionate credibility value — and the public-site infrastructure to host it already exists.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PRIORITY MATRIX ============ -->
+<section id="matrix">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2><span class="n">12</span> Priority Matrix</h2>
+      <p>Impact against effort. The top-left quadrant is where to start on Monday.</p>
+    </div>
+
+    <div class="matrix">
+      <div class="qbox q1">
+        <div class="qh">High impact · Low effort</div>
+        <ol>
+          <li><strong>C1</strong> Wire the dashboard to real data</li>
+          <li><strong>C2</strong> Status check in <code>EnsureStaffAccess</code> + token revoke</li>
+          <li><strong>U1</strong> Filter nav by permission</li>
+          <li><strong>P1</strong> Lazy-load routes</li>
+          <li><strong>A1</strong> Make the branch scope fail closed</li>
+          <li><strong>S1</strong> Status filter in <code>defaultBranch()</code></li>
+          <li><strong>U2</strong> Remove or wire the dead header controls</li>
+        </ol>
+      </div>
+      <div class="qbox q2">
+        <div class="qh">High impact · High effort</div>
+        <ol>
+          <li><strong>C4</strong> <code>employees.user_id</code> + teacher self-service</li>
+          <li><strong>M1</strong> Assignments &amp; homework</li>
+          <li><strong>A4</strong> Shared UI primitives + form migration</li>
+          <li><strong>U3</strong> Responsive pass over key screens</li>
+          <li><strong>F1</strong> Split permissions, add policies</li>
+          <li><strong>M3</strong> Global search</li>
+        </ol>
+      </div>
+      <div class="qbox q3">
+        <div class="qh">Moderate impact · Low effort</div>
+        <ol>
+          <li><strong>C3</strong> Sequence-based receipt numbers</li>
+          <li><strong>P3</strong> Transaction + bulk upsert on attendance</li>
+          <li><strong>P4</strong> SQL aggregation on the dashboard</li>
+          <li><strong>S2</strong> Stop returning passwords in <code>message</code></li>
+          <li><strong>U4</strong> Skeleton and empty-state components</li>
+          <li><strong>F3</strong> Cap and queue bulk imports</li>
+        </ol>
+      </div>
+      <div class="qbox q4">
+        <div class="qh">Lower priority · Deliberate</div>
+        <ol>
+          <li><strong>P2/A3</strong> Extract and queue result processing</li>
+          <li><strong>A2</strong> Migrate validation to Form Requests</li>
+          <li><strong>M4</strong> Leave management</li>
+          <li><strong>M5</strong> Branch data export</li>
+          <li><strong>M6</strong> In-app notifications</li>
+          <li><strong>F4</strong> Instrument CMS usage before extending</li>
+          <li><strong>M7/M8</strong> Library/transport/hostel; certificate QR</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ROLES ============ -->
+<section id="roles">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2><span class="n">13</span> Role-Based Recommendations</h2>
+      <p>Roles as the application actually defines them: <code>Super Admin</code>, <code>Admin</code>,
+      <code>Accountant</code>, <code>Exam Controller</code> and <code>Teacher</code> are seeded staff roles;
+      students and guardians are <code>portal_users</code>, not roles at all.</p>
+    </div>
+
+    <div class="tablewrap">
+      <table>
+        <caption>What each role needs next</caption>
+        <thead><tr><th>Role</th><th>Today</th><th>Priority actions</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="nowrap"><strong>Super Admin</strong></td>
+            <td>Best-served role. Multi-branch switching, users, roles, audit log, settings, all modules.</td>
+            <td><span class="b b-crit">C2</span> deactivation must actually revoke access · <span class="b b-med">S1</span> disabled branches must stop resolving · <span class="b b-med">M5</span> branch export for offboarding</td>
+          </tr>
+          <tr>
+            <td class="nowrap"><strong>School Admin</strong></td>
+            <td>Full branch operation: admissions, students, HR, attendance, exams, comms, CMS.</td>
+            <td><span class="b b-crit">C1</span> a dashboard that is true · <span class="b b-high">M3</span> global search · <span class="b b-med">F3</span> imports that handle a whole school at once</td>
+          </tr>
+          <tr>
+            <td class="nowrap"><strong>Teacher</strong></td>
+            <td><strong>Effectively unserved.</strong> Exists as an HR record and a seeded role, but cannot act as themselves anywhere.</td>
+            <td><span class="b b-crit">C4</span> link employee to login · <span class="b b-high">M2</span> my classes / my timetable / my marks · <span class="b b-high">M1</span> assignments · <span class="b b-high">P3</span> attendance that saves atomically on a phone</td>
+          </tr>
+          <tr>
+            <td class="nowrap"><strong>Accountant</strong></td>
+            <td>Well-served: fees, collections, waivers, dues, cashbook, vouchers, trial balance, payroll, online payment reconciliation.</td>
+            <td><span class="b b-crit">C3</span> receipt numbering under concurrency · <span class="b b-high">F1</span> separate collecting from configuring · <span class="b b-high">U1</span> stop showing modules they cannot open</td>
+          </tr>
+          <tr>
+            <td class="nowrap"><strong>Exam Controller</strong></td>
+            <td>Strongest module: wizard, mark configuration, weighted contribution, processing, marksheets, admit cards, seat plans.</td>
+            <td><span class="b b-high">P2</span> queue result processing with progress · <span class="b b-med">F1</span> separate mark entry from result publication</td>
+          </tr>
+          <tr>
+            <td class="nowrap"><strong>Staff (non-teaching)</strong></td>
+            <td>Recorded in HR, included in attendance and payroll. No self-service.</td>
+            <td><span class="b b-high">M4</span> leave requests · <span class="b b-med">M2</span> own attendance and payslip once C4 lands</td>
+          </tr>
+          <tr>
+            <td class="nowrap"><strong>Guardian</strong></td>
+            <td>Isolated portal login covering one or more children: results, attendance, notices, routine, dues, online payment.</td>
+            <td><span class="b b-high">M1</span> see assignments · <span class="b b-high">U3</span> the portal is phone-first and mostly not responsive · <span class="b b-med">F2</span> leave requests, notice acknowledgement, own marksheet PDF</td>
+          </tr>
+          <tr>
+            <td class="nowrap"><strong>Student</strong></td>
+            <td>Same portal surface as a guardian, distinguished only by <code>type</code>.</td>
+            <td><span class="b b-med">F2</span> the student view should diverge from the guardian view — assignments due and today's routine, not fee dues</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ROADMAP ============ -->
+<section id="roadmap">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2><span class="n">14</span> Architecture Improvement Roadmap</h2>
+      <p>Four phases. Phase 1 is a launch blocker; Phases 2 and 3 can run in parallel across frontend and backend.</p>
+    </div>
+
+    <div class="grid g2">
+      <div class="phase p1">
+        <h3>Phase 1 — Critical</h3>
+        <div class="when">≈ 2 weeks · blocks production</div>
+        <ul class="clean">
+          <li><strong>C1</strong> Wire the dashboard to <code>/api/v1/dashboard</code>; add trend aggregates; delete <code>data/dashboard.ts</code>.</li>
+          <li><strong>C2</strong> Enforce <code>status</code> in <code>EnsureStaffAccess</code>; revoke tokens and sessions on deactivate; regression test.</li>
+          <li><strong>C3</strong> Replace <code>count()+1</code> receipt numbering with a locked per-branch sequence; widen <code>PaymentSettlement</code>'s catch to <code>\Throwable</code>; audit voucher numbering the same way.</li>
+          <li><strong>A1</strong> Make <code>BelongsToBranch</code> fail closed with no active branch; remove the blanket <code>try/catch</code> in <code>EnsureBranchContext</code>; add the negative test.</li>
+          <li><strong>S1</strong> Filter <code>defaultBranch()</code> by branch status.</li>
+          <li><strong>S2</strong> Stop returning temporary passwords in the response <code>message</code>.</li>
+          <li><strong>P3</strong> Wrap attendance <code>take</code> in a transaction with a bulk upsert and an entry cap.</li>
+        </ul>
+      </div>
+
+      <div class="phase p2">
+        <h3>Phase 2 — UX &amp; Productivity</h3>
+        <div class="when">≈ 4–6 weeks</div>
+        <ul class="clean">
+          <li><strong>U1</strong> Permission-filtered navigation and permission-aware routes.</li>
+          <li><strong>U2</strong> Remove or implement the search field, notification bell and session chip.</li>
+          <li><strong>A4</strong> Build the missing UI primitives — <code>Field</code>, <code>Input</code>, <code>Select</code>, <code>Table</code>, <code>Pagination</code>, <code>EmptyState</code>, <code>Skeleton</code> — with accessibility and responsive defaults built in. Resolve the React&nbsp;Hook&nbsp;Form/Zod documentation mismatch.</li>
+          <li><strong>U3</strong> Responsive pass over the ten highest-traffic screens plus the whole portal; add a mobile Playwright project.</li>
+          <li><strong>C4</strong> Add <code>employees.user_id</code>; ship teacher self-service (my classes, timetable, attendance, marks).</li>
+          <li><strong>M3</strong> Global search endpoint and command palette.</li>
+        </ul>
+      </div>
+
+      <div class="phase p3">
+        <h3>Phase 3 — Architecture &amp; Performance</h3>
+        <div class="when">≈ 4–6 weeks</div>
+        <ul class="clean">
+          <li><strong>P1</strong> Route-level code splitting; separate portal and admin bundles; lazy TipTap/Recharts; CI size budget.</li>
+          <li><strong>P2/A3</strong> Extract <code>Support/Examinations/ResultProcessor</code> with strategy classes; bulk-fetch marks; chunked upserts; move behind a job with progress.</li>
+          <li><strong>P4</strong> SQL-side aggregation on the dashboard.</li>
+          <li><strong>A2</strong> Migrate validation to Form Requests, money paths first; extract an <code>ExistsInBranch</code> rule; regenerate the API contract.</li>
+          <li><strong>F1</strong> Split permissions into <code>.view</code>/<code>.manage</code>/<code>.configure</code>; introduce Policies for record-level ownership.</li>
+          <li><strong>F3</strong> Queue-backed bulk imports with progress artifacts.</li>
+        </ul>
+      </div>
+
+      <div class="phase p4">
+        <h3>Phase 4 — Future Scalability</h3>
+        <div class="when">Ongoing</div>
+        <ul class="clean">
+          <li><strong>M1</strong> Assignments and homework — the missing daily loop.</li>
+          <li><strong>M4</strong> Leave management, wired into payroll so unpaid leave is reflected in salary.</li>
+          <li><strong>F2</strong> Two-way portal: leave requests, notice acknowledgement, self-service marksheets, guardian↔teacher messaging.</li>
+          <li><strong>M5</strong> Whole-branch export for onboarding, offboarding and compliance.</li>
+          <li><strong>M6</strong> In-app notifications to offset the SMS budget.</li>
+          <li>Read replicas for reporting, and a per-tenant queue so one large branch's result run cannot starve another's SMS batch.</li>
+          <li>Formalise module boundaries — each module already owns its controllers, models and support classes; publishing explicit contracts between them (as Fees→Accounting already does via <code>FeeCollected</code>) is what would let a module be extracted later without a rewrite.</li>
+          <li><strong>M7/M8</strong> Library, transport, hostel; certificate QR verification.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TOP 10 ============ -->
+<section id="top10">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2><span class="n">15</span> Top 10 Recommended Actions</h2>
+      <p>In the order I would do them.</p>
+    </div>
+
+    <div class="top10">
+      <div class="t-item"><span class="rank"></span>
+        <div class="body"><h4>Make the dashboard tell the truth</h4>
+        <p>Replace <code>data/dashboard.ts</code> with the real endpoint. Fabricated financial figures on the landing screen are the single worst defect here.</p></div>
+        <span class="badgecell"><span class="b b-crit">Critical</span></span></div>
+
+      <div class="t-item"><span class="rank"></span>
+        <div class="body"><h4>Make account deactivation take effect immediately</h4>
+        <p>One <code>status</code> check in <code>EnsureStaffAccess</code>, plus token and session revocation. Half a day; closes a live-access hole for departed staff.</p></div>
+        <span class="badgecell"><span class="b b-crit">Critical</span></span></div>
+
+      <div class="t-item"><span class="rank"></span>
+        <div class="body"><h4>Fix receipt numbering and the settlement catch</h4>
+        <p>A locked sequence instead of <code>count()+1</code>, and catch <code>\Throwable</code> in <code>PaymentSettlement</code> so a receipt failure can never erase the record that money arrived.</p></div>
+        <span class="badgecell"><span class="b b-crit">Critical</span></span></div>
+
+      <div class="t-item"><span class="rank"></span>
+        <div class="body"><h4>Link employees to logins</h4>
+        <p><code>employees.user_id</code> unblocks the teacher role, ownership-scoped permissions, and every teacher-facing feature that follows.</p></div>
+        <span class="badgecell"><span class="b b-crit">Critical</span></span></div>
+
+      <div class="t-item"><span class="rank"></span>
+        <div class="body"><h4>Make the branch scope fail closed</h4>
+        <p>No active branch should mean no rows, not all rows. Turns tenant isolation from a convention every future controller must honour into a guarantee.</p></div>
+        <span class="badgecell"><span class="b b-high">High</span></span></div>
+
+      <div class="t-item"><span class="rank"></span>
+        <div class="body"><h4>Filter navigation by permission</h4>
+        <p>The <code>can()</code> helper and the permissions payload already exist and are tested. Roughly 40 lines removes 403 dead ends for every non-admin role.</p></div>
+        <span class="badgecell"><span class="b b-high">High</span></span></div>
+
+      <div class="t-item"><span class="rank"></span>
+        <div class="body"><h4>Code-split the SPA</h4>
+        <p><code>React.lazy</code> across a 138-line route table; split portal from admin. Should take 533&nbsp;KB gzipped to under 200.</p></div>
+        <span class="badgecell"><span class="b b-high">High</span></span></div>
+
+      <div class="t-item"><span class="rank"></span>
+        <div class="body"><h4>Build the missing UI primitives</h4>
+        <p>One <code>Field</code>, <code>Table</code>, <code>Pagination</code>, <code>EmptyState</code> and <code>Skeleton</code> fixes label association, loading states and responsive forms in one place instead of 146.</p></div>
+        <span class="badgecell"><span class="b b-high">High</span></span></div>
+
+      <div class="t-item"><span class="rank"></span>
+        <div class="body"><h4>Fix the three hot query paths</h4>
+        <p>Bulk-fetch and upsert in result processing and attendance; aggregate the dashboard in SQL. The correct pattern already exists in <code>ownPaperTotals()</code>.</p></div>
+        <span class="badgecell"><span class="b b-high">High</span></span></div>
+
+      <div class="t-item"><span class="rank"></span>
+        <div class="body"><h4>Ship assignments &amp; homework</h4>
+        <p>The missing daily loop. It is what gives teachers a reason to open the app and guardians a reason to return between results days.</p></div>
+        <span class="badgecell"><span class="b b-high">High</span></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CONCLUSION ============ -->
+<section id="conclusion">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2><span class="n">16</span> Final Conclusion</h2>
+    </div>
+
+    <div class="grid g2" style="margin-bottom:20px">
+      <div class="card">
+        <h3>What is genuinely good</h3>
+        <ul class="clean">
+          <li><strong>Domain modelling.</strong> Class × Shift × Section, weighted exam contribution, the 4th-subject GPA bonus, fines charged once — someone understood Bangladeshi school administration before writing code.</li>
+          <li><strong>The hard problems were taken seriously.</strong> Concurrent payment settlement and staff/family isolation are the two places a system like this usually breaks, and both are handled with real care.</li>
+          <li><strong>Engineering hygiene.</strong> 443 passing tests in 17 seconds, Pint clean, zero TypeScript errors, a generated API contract, queue-aware branch context. The codebase can be changed safely.</li>
+          <li><strong>Restraint where it counts.</strong> Registry patterns kept 449 routes down to 104 controllers.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>What holds it back</h3>
+        <ul class="clean">
+          <li><strong>The frontend did not keep pace with the backend.</strong> A 93-line component library under 32,000 lines of feature code produced the fake dashboard, the unfiltered nav, the missing loading states and the desktop-only forms — four symptoms of one cause.</li>
+          <li><strong>The teacher was designed for but never built for.</strong> A missing <code>user_id</code> column is all that separates an admin tool from a whole-school system.</li>
+          <li><strong>Lifecycle over access.</strong> Granting access is handled well; revoking it — deactivated users, disabled branches — is not.</li>
+          <li><strong>Documentation ahead of code in places.</strong> React Hook Form and Zod are specified in <code>docs/07</code> and <code>CLAUDE.md</code> but not installed. Worth reconciling before it misleads a contributor.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout">
+      <strong>Assessment.</strong> DecentEdu is a competent, unusually complete school ERP with a stronger backend
+      than its feature list would suggest and a weaker frontend than its visual design implies. The four critical
+      issues are contained and individually cheap to fix — none requires restructuring. The larger opportunity is
+      the teacher: the system currently serves the office well and the classroom not at all, and closing that gap
+      is what would turn a good administrative tool into a product a whole school actually uses.
+      <br><br>
+      <strong>Recommendation:</strong> complete Phase 1 before any production deployment carrying real student
+      records or money. Phases 2 and 3 can then run in parallel — frontend and backend work barely overlap — with
+      Phase 4 sequenced by what real usage shows.
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>DecentEdu application review · Prepared 10 August 2026 · Branch <code>research-improve</code> ·
+    Findings verified against source, a full test run (443 passing), a production frontend build, and runtime probes
+    of tenancy and session behaviour. No application code was modified during this review.</p>
+  </div>
+</footer>
+
+</body>
+</html>
